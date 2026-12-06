@@ -20,7 +20,7 @@
     v: 2, mode: 'sample', gistId: '', readToken: '',
     car: { name: 'My Windsor', colour: 'turquoise', photo: true, flip: false },
     units: { pressure: 'psi', temp: 'C', distance: 'km', clock: '12' },
-    theme: 'dark',
+    theme: 'dark', text: 'phone',
     price: 8, budget: null, homeKw: 7.4,
     refunds: [], imported: [], chargeEdits: {},
     maintenance: [], appointments: [], dealer: { name: '', phone: '', address: '', notes: '' },

@@ -60,6 +60,25 @@
     if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.dataset.appTheme = t;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#e8eaee' : '#1b1d22');
+    applyText();
+  }
+
+  // Text size: 1rem is the iPhone's own body text size (Settings → Display & Brightness → Text Size),
+  // times the percentage chosen in the app. The design is drawn for 17 pt, the iPhone's default.
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function phoneText() {
+    if (!isIOS || !CSS.supports('font', '-apple-system-body')) return 17;
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position: absolute; visibility: hidden; font-size: 17px; font: -apple-system-body';
+    document.body.appendChild(probe);
+    const px = parseFloat(getComputedStyle(probe).fontSize);
+    probe.remove();
+    return px ? Math.min(Math.max(px, 12), 26) : 17; // the largest accessibility sizes would break the layout
+  }
+  function applyText() {
+    const pct = W.S.text === 'phone' ? 100 : Number(W.S.text) || 100;
+    const size = (phoneText() * pct / 100).toFixed(2) + 'px';
+    if (root.style.fontSize !== size) root.style.fontSize = size;
   }
 
   function banner() {
@@ -302,7 +321,7 @@
     'test-conn': async () => { W.S.mode = 'live'; W.S.gistId = W.gistIdFrom(W.S.gistId); W.save(); W.feed = null; toast('Connecting…'); await W.refresh(); render(); toast(W.feedError || 'Connected. Showing your car.'); },
     cmd: a => command(a),
     lock: () => command(W.car().locked === false ? 'lock' : 'unlock'),
-    keyless: () => sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${W.CAR.model} ${W.CAR.variant}</span><button class="btn ghost" data-close style="min-height:40px">Done</button></div><h2 style="font-size:34px">Keyless start</h2><p>Your Windsor’s Bluetooth digital key works in MG’s own app. A web app can’t act as a car key, so use MG’s app, or your key fob, to start the car.</p><div style="padding:10px 30px">${V.car()}</div>`),
+    keyless: () => sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${W.CAR.model} ${W.CAR.variant}</span><button class="btn ghost" data-close style="min-height:calc(40 * var(--px))">Done</button></div><h2 style="font-size:calc(28 * var(--px))">Keyless start</h2><p>Your Windsor’s Bluetooth digital key works in MG’s own app. A web app can’t act as a car key, so use MG’s app, or your key fob, to start the car.</p><div style="padding:calc(10 * var(--px)) calc(30 * var(--px))">${V.car()}</div>`),
     cat: c => transition('fade', () => { UI.cat = c; render(); }),
     tyre: k => { UI.tyre = k; render(); },
     span: n => transition('fade', () => { UI.span = +n; render(); }),
@@ -312,6 +331,7 @@
     'search-toggle': () => { UI.showSearch = !UI.showSearch; if (!UI.showSearch) UI.search = ''; render(); },
     colour: id => transition('fade', () => { W.S.car.colour = id; W.save(); render(); }),
     theme: t => { if (t !== W.S.theme) transition('theme', () => { W.S.theme = t; W.save(); render(); }); },
+    text: t => { if (t !== W.S.text) transition('fade', () => { W.S.text = t; W.save(); render(); }); },
     'photo-pick': () => document.getElementById('photo-file')?.click(),
     'photo-use': v => {
       if (v === '1' && !PHOTO.url) return document.getElementById('photo-file')?.click();
@@ -535,7 +555,7 @@
     await W.refresh();
     if (!document.querySelector('.scrim') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render();
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { applyText(); tick(); } });
   setInterval(() => { if (document.visibilityState === 'visible') tick(); }, 120000);
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (W.S.theme === 'system') render(); });
 

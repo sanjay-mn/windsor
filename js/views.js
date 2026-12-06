@@ -120,16 +120,16 @@
   /* ------------------------------------------------------------ climate */
   V.climate = function () {
     const car = W.car(), on = car.climate;
-    const seat = w => `<div style="display:grid;justify-items:center;gap:6px"><div style="width:${w * .55}px;height:22px;border-radius:11px;background:#4b5059"></div><div style="width:${w}px;height:50px;border-radius:24px;background:#3f444c;display:grid;place-items:center;color:#8fbcf7">${I('wind')}</div><div style="width:${w}px;height:30px;border-radius:15px;background:#474c55"></div></div>`;
+    const seat = w => `<div style="display:grid;justify-items:center;gap:calc(6 * var(--px))"><div style="width:${w * .55}px;height:calc(22 * var(--px));border-radius:calc(11 * var(--px));background:#4b5059"></div><div style="width:${w}px;height:calc(50 * var(--px));border-radius:calc(24 * var(--px));background:#3f444c;display:grid;place-items:center;color:#8fbcf7">${I('wind')}</div><div style="width:${w}px;height:calc(30 * var(--px));border-radius:calc(15 * var(--px));background:#474c55"></div></div>`;
     return `${nav('Climate')}<div class="screen">
       <div class="obs"><b>${esc(W.S.car.name)}</b><span class="sub">${on ? 'On' : on === false ? 'Off' : 'Not reported'}</span><span class="sub small">Updated · ${W.ago(W.updated())}</span></div>
-      <div style="margin:0 auto;width:min(100%,340px);border-radius:56px;padding:26px 22px 30px;background:linear-gradient(#253041,#191c22);border:1px solid var(--line);display:grid;gap:24px">
-        <div style="display:flex;justify-content:flex-end;padding-right:44px">${I('steering', 'lg')}</div>
+      <div style="margin:0 auto;width:min(100%,calc(340 * var(--px)));border-radius:calc(56 * var(--px));padding:calc(26 * var(--px)) calc(22 * var(--px)) calc(30 * var(--px));background:linear-gradient(#253041,#191c22);border:1px solid var(--line);display:grid;gap:calc(24 * var(--px))">
+        <div style="display:flex;justify-content:flex-end;padding-right:calc(44 * var(--px))">${I('steering', 'lg')}</div>
         <div style="display:flex;justify-content:space-around">${seat(104)}${seat(104)}</div>
         <div style="display:flex;justify-content:space-around">${seat(64)}${seat(64)}${seat(64)}</div>
       </div>
       <button class="linkrow" data-go="interior" style="justify-content:center;color:var(--ink)">${I('arrow-up-right', 'sm')} Cabin readings</button>
-      <div class="card" style="display:grid;gap:16px;text-align:center">
+      <div class="card" style="display:grid;gap:calc(16 * var(--px));text-align:center">
         <div class="sub">Inside ${W.temp(car.insideC)} · Outside ${W.temp(car.outsideC)}</div>
         <button class="btn blue full" data-act="cmd" data-arg="${on ? 'climate_off' : 'climate_on'}">${I(on ? 'power' : 'snowflake')} ${on ? 'Turn climate off' : 'Start climate'}</button>
         <p class="note">MG’s service switches the air conditioning on or off. It runs at the temperature last set in the car.</p>
@@ -152,7 +152,7 @@
         <div class="field"><label for="t-from">From</label><input id="t-from" data-trip="from" value="${esc(T.from)}" placeholder="Choose a start"></div>
         <div class="field"><label for="t-to">To</label><input id="t-to" data-trip="to" value="${esc(T.to)}" placeholder="Choose a destination"></div>
         <div class="field"><label for="t-km">Distance by road (${W.distUnit()})</label><input id="t-km" type="number" inputmode="decimal" min="1" data-trip="km" value="${T.km}"></div>
-        <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div style="display:flex;gap:calc(16 * var(--px));flex-wrap:wrap">
           <button class="linkrow" data-act="trip-swap">${I('arrow-up-down', 'sm')} Reverse trip</button>
           <button class="linkrow" data-act="trip-round">${I('repeat', 'sm')} Round trip</button>
         </div>
@@ -191,7 +191,7 @@
       li('end', esc(T.to || 'Destination'), `${W.kmNum(km)} ${W.distUnit()} · arrive with about ${arrive}%`),
     ].join('');
     const verdict = legs.length ? `${legs.length} charging stop${legs.length > 1 ? 's' : ''} · about ${W.dur(mins * 60)} charging` : `No charging needed · arrive with about ${arrive}%`;
-    return `<div class="card" style="display:grid;gap:12px">
+    return `<div class="card" style="display:grid;gap:calc(12 * var(--px))">
       <div class="h2" style="margin:0">${verdict}</div>
       <div class="sub small">${W.km(km)} uses about ${W.nf(need, 1)} kWh of your ${B} kWh battery.</div>
       <ol class="legs">${timeline}</ol>
@@ -222,7 +222,7 @@
     return `${nav('Lease kilometres')}<div class="screen">
       ${c ? `<div class="card">
         ${kv(`Kilometres used${sampleBadge()}`, W.km(c.used))}
-        <div style="padding:14px 0"><div class="bar"><span style="width:${f}%"></span><i style="left:${Math.min(100, c.expected / c.total * 100)}%"></i></div></div>
+        <div style="padding:calc(14 * var(--px)) 0"><div class="bar"><span style="width:${f}%"></span><i style="left:${Math.min(100, c.expected / c.total * 100)}%"></i></div></div>
         ${kv(c.ahead > 0 ? 'Ahead of allowance' : 'Within allowance by', W.km(Math.abs(c.ahead)))}
         ${kv('Projected end kilometres', W.km(c.projected))}
         ${kv('Likely excess cost', c.excessKm > 0 ? W.money(c.excessCost) : '₹0')}
@@ -248,7 +248,7 @@
     const km = inFy.reduce((s, t) => s + (+t.km || 0), 0);
     return `${nav('Business trips')}<div class="screen">
       <div class="card"><div class="sub small">This financial year${sample ? ' <span class="badge">Sample</span>' : ''}</div>
-        <div class="week" style="margin-top:8px"><div><b class="num">${W.kmNum(km, 0)}<small> ${W.distUnit()}</small></b><span class="sub">Driven</span></div><div><b class="num">${inFy.length}</b><span class="sub">Trips</span></div><div><b class="num">${W.money(km * W.S.business.rate, 0)}</b><span class="sub">To claim</span></div></div>
+        <div class="week" style="margin-top:calc(8 * var(--px))"><div><b class="num">${W.kmNum(km, 0)}<small> ${W.distUnit()}</small></b><span class="sub">Driven</span></div><div><b class="num">${inFy.length}</b><span class="sub">Trips</span></div><div><b class="num">${W.money(km * W.S.business.rate, 0)}</b><span class="sub">To claim</span></div></div>
       </div>
       ${list([row({ icon: 'banknote', title: 'Claim rate', val: W.money(W.S.business.rate, 2) + ' per km', act: 'biz-rate' })])}
       <button class="btn primary full" data-act="biz-add">${I('plus')} Add a business trip</button>
@@ -272,7 +272,7 @@
     const f = (k, l, t = 'text') => `<div class="field"><label for="d-${k}">${l}</label><input id="d-${k}" type="${t}" data-set="dealer.${k}" value="${esc(d[k])}"></div>`;
     return `${nav('Preferred MG dealer')}<div class="screen"><div class="card form">
       ${f('name', 'Dealer name')}${f('phone', 'Phone', 'tel')}${f('address', 'Address')}
-      <div class="field"><label for="d-notes">Notes</label><textarea id="d-notes" data-set="dealer.notes" style="font:16px/1.4 inherit">${esc(d.notes)}</textarea></div>
+      <div class="field"><label for="d-notes">Notes</label><textarea id="d-notes" data-set="dealer.notes" style="line-height:1.4">${esc(d.notes)}</textarea></div>
     </div>${d.phone ? `<a class="btn soft full" href="tel:${esc(d.phone.replace(/[^\d+]/g, ''))}">${I('phone')} Call ${esc(d.phone)}</a>` : ''}<p class="note">Saved on this phone as you type.</p></div>`;
   };
 
@@ -343,7 +343,7 @@
         ${tile(I('power', 'blue'), car.canBusActive == null ? 'Not reported' : car.canBusActive ? 'Awake' : 'Asleep', 'Car systems')}
       </div>
       <p class="note">Battery charge is the energy stored now, not battery health. MG’s service does not report battery health.</p>
-      <div class="card" style="padding:8px 20px">
+      <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('Energy in battery', c.energyKwh != null ? W.nf(c.energyKwh, 1) + ' kWh' : 'Not reported')}
         ${kv('Used since last charge', c.sinceChargeKwh != null ? W.nf(c.sinceChargeKwh, 1) + ' kWh' : 'Not reported')}
         ${kv('Energy use', eff ? W.nf(eff, 1) + ' kWh/100 km' : 'Needs 30 km since a charge')}
@@ -367,8 +367,8 @@
         ${fin ? tile(I('calendar-clock', 'blue'), (W.dayKey(fin) !== W.dayKey(W.now()) ? 'tomorrow ' : '') + W.clock(fin), 'Finishes') : ''}
         ${tile(I('battery-charging', 'blue'), c.sessionKwh != null ? W.nf(c.sessionKwh, 1) + ' kWh' : '—', 'Added this session')}
       </div>
-      <div class="sub small" style="margin:0 4px">Charging received · ${W.ago(c.at)}</div>
-      <div class="card" style="padding:8px 20px">
+      <div class="sub small" style="margin:0 calc(4 * var(--px))">Charging received · ${W.ago(c.at)}</div>
+      <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('Voltage', c.voltage != null ? W.nf(c.voltage, 1) + ' V' : 'Not reported')}
         ${kv('Current', c.current != null ? W.nf(c.current, 1) + ' A' : 'Not reported')}
         ${kv('Energy in battery', c.energyKwh != null ? W.nf(c.energyKwh, 1) + ' kWh' : 'Not reported')}
@@ -387,9 +387,9 @@
     const seat = '<div class="seat"><div class="hr"></div><div class="bk"></div><div class="cu"></div></div>';
     return `${nav('Interior')}<div class="screen">
       <div class="obs"><b>${W.CAR.model} ${W.CAR.variant}</b><span class="sub">Observed · ${W.ago(W.updated())}</span></div>
-      <div class="seats"><div style="display:flex;gap:22px"><div style="width:130px"></div><div style="width:130px;display:grid;place-items:center">${I('steering', 'lg wheel')}</div></div>
+      <div class="seats"><div style="display:flex;gap:calc(22 * var(--px))"><div style="width:calc(130 * var(--px))"></div><div style="width:calc(130 * var(--px));display:grid;place-items:center">${I('steering', 'lg wheel')}</div></div>
         <div class="front">${seat}${seat}</div><div class="rear">${seat}${seat}${seat}</div></div>
-      <div class="card"><div class="h2 center" style="margin:0 0 10px">Cabin readings</div>
+      <div class="card"><div class="h2 center" style="margin:0 0 calc(10 * var(--px))">Cabin readings</div>
         ${kv('Inside', W.temp(car.insideC))}${kv('Outside', W.temp(car.outsideC))}${kv('Climate', yesno(car.climate, 'On', 'Off'))}
       </div>
     </div>`;
@@ -408,7 +408,7 @@
     return `${nav('Tyre pressure')}<div class="screen">
       ${warn}
       <div class="grid2">${card('fl')}${card('fr')}${card('rl')}${card('rr')}</div>
-      <div class="card" style="display:grid;gap:14px">
+      <div class="card" style="display:grid;gap:calc(14 * var(--px))">
         <div class="field"><label for="tyre-pick" class="sr">Tyre</label><select id="tyre-pick" data-act-change="tyre">${Object.entries(W.tyreNames).map(([k, n]) => `<option value="${k}" ${UI.tyre === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         <div class="seg">${[[30, '30 days'], [90, '90 days'], [365, '1 year']].map(([n, l]) => `<button class="${UI.span === n ? 'on' : ''}" data-act="span" data-arg="${n}">${l}</button>`).join('')}</div>
         <div class="fig"><svg id="tyre-chart"></svg></div>
@@ -468,7 +468,7 @@
     const car = (W.st() || {}).car || {};
     return `${nav('Vehicle & equipment')}<div class="screen">
       <div class="carbox">${V.car({ main: true })}</div>
-      <div class="card" style="padding:8px 20px">${rows.map(([k, v]) => kv(k, v)).join('')}${car.vinTail ? kv('VIN ends', esc(car.vinTail)) : ''}${car.color ? kv('Colour (from MG)', esc(car.color)) : ''}</div>
+      <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">${rows.map(([k, v]) => kv(k, v)).join('')}${car.vinTail ? kv('VIN ends', esc(car.vinTail)) : ''}${car.color ? kv('Colour (from MG)', esc(car.color)) : ''}</div>
       <p class="note">Published figures for the 38 kWh Essence. Check your brochure or RC if anything differs.</p>
     </div>`;
   };
@@ -486,7 +486,7 @@
     };
     walk(st, '');
     const fmt = (k, v) => v == null ? 'Not reported' : (/(^|\.)at$|At$|since$|^updatedAt/.test(k) && typeof v === 'number' && v > 1e9) ? W.date(v) + ' ' + W.clock(v) : String(v);
-    return `${nav('All reported data')}<div class="screen"><div class="card" style="padding:8px 16px;font-size:15px">${flat.map(([k, v]) => `<div class="kv" style="font-size:15px"><span style="overflow-wrap:anywhere">${esc(k)}</span><span style="overflow-wrap:anywhere">${esc(fmt(k, v))}</span></div>`).join('')}</div>
+    return `${nav('All reported data')}<div class="screen"><div class="card" style="padding:calc(8 * var(--px)) calc(16 * var(--px));font-size:calc(13 * var(--px))">${flat.map(([k, v]) => `<div class="kv" style="font-size:calc(13 * var(--px))"><span style="overflow-wrap:anywhere">${esc(k)}</span><span style="overflow-wrap:anywhere">${esc(fmt(k, v))}</span></div>`).join('')}</div>
       <p class="note">Everything the bridge last wrote, as received.</p></div>`;
   };
 
@@ -495,7 +495,7 @@
     const links = p ? `<div class="btnrow"><a class="btn soft" href="https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(W.S.car.name)}" target="_blank" rel="noopener">${I('map')} Apple Maps</a><a class="btn soft" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking" target="_blank" rel="noopener">${I('navigation')} Google Maps</a></div>` : '';
     return `${nav('Vehicle location')}<div class="screen">
       ${V.map(p, { tall: true })}
-      <div class="card" style="padding:8px 20px">
+      <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('Status', W.car().moving ? 'Driving' : st.parked ? 'Parked' : 'Last known')}
         ${st.parked ? kv('Parked for', W.dur(W.now() - st.parked.since)) : ''}
         ${p && p.address ? kv('Address', esc(p.address)) : ''}
@@ -518,13 +518,13 @@
     const d = monthOf(UI.month), m = W.monthCharges(d.getFullYear(), d.getMonth());
     const name = d.toLocaleDateString('en-IN', { month: 'long', year: UI.month < -10 ? 'numeric' : undefined });
     const budget = W.S.budget;
-    return `<div class="card" style="display:grid;gap:10px">
-      <div style="display:flex;align-items:center;gap:10px"><b style="font-size:22px">${name}</b>${sampleBadge()}<span style="flex:1"></span><button class="back" style="width:44px;height:44px" data-act="month" data-arg="-1" aria-label="Previous month">${I('chevron-left')}</button><button class="back" style="width:44px;height:44px" data-act="month" data-arg="1" aria-label="Next month" ${UI.month >= 0 ? 'disabled style="opacity:.4;width:44px;height:44px"' : ''}>${I('chevron-right')}</button></div>
-      <div class="big-title num" style="margin:4px 0 0">${m.list.length} charge${m.list.length === 1 ? '' : 's'}</div>
+    return `<div class="card" style="display:grid;gap:calc(10 * var(--px))">
+      <div style="display:flex;align-items:center;gap:calc(10 * var(--px))"><b style="font-size:calc(20 * var(--px))">${name}</b>${sampleBadge()}<span style="flex:1"></span><button class="back" style="width:calc(44 * var(--px));height:calc(44 * var(--px))" data-act="month" data-arg="-1" aria-label="Previous month">${I('chevron-left')}</button><button class="back" style="width:calc(44 * var(--px));height:calc(44 * var(--px))" data-act="month" data-arg="1" aria-label="Next month" ${UI.month >= 0 ? 'disabled style="opacity:.4;width:calc(44 * var(--px));height:calc(44 * var(--px))"' : ''}>${I('chevron-right')}</button></div>
+      <div class="big-title num" style="margin:calc(4 * var(--px)) 0 0">${m.list.length} charge${m.list.length === 1 ? '' : 's'}</div>
       <div class="sub">${m.cost ? W.money(m.cost) + ' · ' : ''}${W.nf(m.kwh, 1)} kWh added${m.refunds ? ' · ' + W.money(m.refunds) + ' refunded' : ''}</div>
       ${m.unknown ? `<div class="sub small">${m.unknown} charge${m.unknown > 1 ? 's have' : ' has'} no cost yet. Tap a charge to add what you paid.</div>` : ''}
       ${budget ? `<div class="bar"><span style="width:${Math.min(100, m.cost / budget * 100)}%;${m.cost > budget ? 'background:var(--warn)' : ''}"></span></div><div class="sub small">${W.money(m.cost)} of ${W.money(budget)} budget</div>` : ''}
-      ${link ? `<div style="border-top:1px solid var(--line);padding-top:10px;text-align:right"><button class="linkrow" style="display:inline-flex" data-go="charges">View breakdown ${I('chevron-right', 'sm')}</button></div>` : ''}
+      ${link ? `<div style="border-top:1px solid var(--line);padding-top:calc(10 * var(--px));text-align:right"><button class="linkrow" style="display:inline-flex" data-go="charges">View breakdown ${I('chevron-right', 'sm')}</button></div>` : ''}
     </div>`;
   }
   V.charging = function () {
@@ -537,19 +537,19 @@
       line = `<b>Not plugged in</b><div class="sub small">${last ? `Last charge ${W.shortDay(last.start)} · ${last.fromSoc ?? '?'}% → ${last.toSoc ?? '?'}%` : 'No charges recorded yet'}</div>`;
     }
     const charges = W.allCharges();
-    const hc = W.isCharging() || W.isPlugged() ? `<div class="card" style="display:grid;gap:8px">
-        <div style="display:flex;align-items:center;gap:12px">${I((c.maxKw || c.powerKw || 0) > 11 ? 'zap' : 'house', 'blue')}<b style="font-size:20px">${(c.powerKw || 0) > 11 ? 'Fast charger' : 'Home charger'}</b></div>
-        <div style="display:flex;gap:32px"><div><b class="num" style="font-size:20px">${W.nf(c.powerKw || 0, 1)} kW</b><div class="sub small">Power</div></div><div><b class="num" style="font-size:20px">${c.sessionKwh != null ? W.nf(c.sessionKwh, 1) + ' kWh' : '—'}</b><div class="sub small">Added this session</div></div><div><b class="num" style="font-size:20px">${c.sessionKwh != null ? W.money(c.sessionKwh * W.S.price) : '—'}</b><div class="sub small">At home price</div></div></div>
+    const hc = W.isCharging() || W.isPlugged() ? `<div class="card" style="display:grid;gap:calc(8 * var(--px))">
+        <div style="display:flex;align-items:center;gap:calc(12 * var(--px))">${I((c.maxKw || c.powerKw || 0) > 11 ? 'zap' : 'house', 'blue')}<b style="font-size:calc(17 * var(--px))">${(c.powerKw || 0) > 11 ? 'Fast charger' : 'Home charger'}</b></div>
+        <div style="display:flex;gap:calc(32 * var(--px))"><div><b class="num" style="font-size:calc(17 * var(--px))">${W.nf(c.powerKw || 0, 1)} kW</b><div class="sub small">Power</div></div><div><b class="num" style="font-size:calc(17 * var(--px))">${c.sessionKwh != null ? W.nf(c.sessionKwh, 1) + ' kWh' : '—'}</b><div class="sub small">Added this session</div></div><div><b class="num" style="font-size:calc(17 * var(--px))">${c.sessionKwh != null ? W.money(c.sessionKwh * W.S.price) : '—'}</b><div class="sub small">At home price</div></div></div>
       </div>` : '';
     return `<div class="screen">
       <div class="big-title">Charging</div>
-      <div class="chg-hero"><div><div class="pct">${cnt('chg-soc', soc)}<small>%</small></div><div class="sub" style="display:flex;gap:10px;align-items:center">Battery ${sampleBadge()}</div></div><div class="chg-car">${V.car({ main: true, status: true })}</div></div>
-      <div><div class="bar${W.isCharging() ? ' live' : ''}"><span style="width:${soc || 0}%"></span>${tgt ? `<i style="left:${tgt}%"></i>` : ''}</div>${tgt ? `<div class="sub small" style="position:relative;height:20px"><span style="position:absolute;left:${tgt}%;transform:translateX(-50%)">~${tgt}%</span></div>` : ''}</div>
-      <div style="display:flex;gap:14px;align-items:flex-start">${I('zap', 'blue')}<div>${line}</div></div>
+      <div class="chg-hero"><div><div class="pct">${cnt('chg-soc', soc)}<small>%</small></div><div class="sub" style="display:flex;gap:calc(10 * var(--px));align-items:center">Battery ${sampleBadge()}</div></div><div class="chg-car">${V.car({ main: true, status: true })}</div></div>
+      <div><div class="bar${W.isCharging() ? ' live' : ''}"><span style="width:${soc || 0}%"></span>${tgt ? `<i style="left:${tgt}%"></i>` : ''}</div>${tgt ? `<div class="sub small" style="position:relative;height:calc(20 * var(--px))"><span style="position:absolute;left:${tgt}%;transform:translateX(-50%)">~${tgt}%</span></div>` : ''}</div>
+      <div style="display:flex;gap:calc(14 * var(--px));align-items:flex-start">${I('zap', 'blue')}<div>${line}</div></div>
       <button class="btn primary full" data-go="charge-info">${I('battery-charging')} Charging details</button>
       ${hc}
       ${monthCard(true)}
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 4px -6px"><b style="font-size:20px">Charges</b><button class="linkrow" data-go="charges">See all ${I('chevron-right', 'sm')}</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:calc(4 * var(--px)) calc(4 * var(--px)) calc(-6 * var(--px))"><b style="font-size:calc(17 * var(--px))">Charges</b><button class="linkrow" data-go="charges">See all ${I('chevron-right', 'sm')}</button></div>
       ${charges.length ? list(charges.slice(0, 3).map(chargeRow)) : '<p class="note">No charges yet.</p>'}
       ${list([row({ icon: 'settings-2', box: true, title: 'Charging tools', sub: 'Electricity price, budget, import and export', go: 'tools' })])}
     </div>`;
@@ -599,10 +599,10 @@
     const monthKm = (W.hist().trips || []).filter(t => { const d = new Date(t.start * 1000); return d.getMonth() === thisM.d.getMonth() && d.getFullYear() === thisM.d.getFullYear(); }).reduce((s, t) => s + t.km, 0);
     const perKm = monthKm ? thisM.cost / monthKm : null;
     return `${nav('Charging insights')}<div class="screen">
-      <div class="h2" style="margin-top:4px">${W.money(thisM.cost)} on charging this month${perKm ? `, about ${W.money(perKm, 2)} per km` : ''}</div>
+      <div class="h2" style="margin-top:calc(4 * var(--px))">${W.money(thisM.cost)} on charging this month${perKm ? `, about ${W.money(perKm, 2)} per km` : ''}</div>
       <div class="card bars">
         ${months.map(m => `<div class="brow"><span class="sub">${m.d.toLocaleDateString('en-IN', { month: 'short' })}</span><div class="bar"><span style="width:${m.cost / maxC * 100}%"></span>${W.S.budget ? `<i style="left:${W.S.budget / maxC * 100}%"></i>` : ''}</div><span class="num nowrap">${W.money(m.cost, 0)}</span></div>`).join('')}
-        <p class="note" style="margin:10px 0 0">${W.S.budget ? 'The marker is your monthly budget. ' : ''}Costs use your home price, plus what you entered for fast charges.</p>
+        <p class="note" style="margin:calc(10 * var(--px)) 0 0">${W.S.budget ? 'The marker is your monthly budget. ' : ''}Costs use your home price, plus what you entered for fast charges.</p>
       </div>
       <div class="grid2">
         ${tile(I('battery-charging', 'blue'), W.nf(avgKwh, 1) + ' kWh', 'Average per charge')}
@@ -628,12 +628,12 @@
       groups[groups.length - 1].items.push(it);
     }
     const icon = { trip: 'arrow-right', charge: 'zap', alert: 'bell' };
-    const rows = g => g.items.map(i => `<button class="row" data-act="activity-item" data-arg="${i.kind}:${i.data.id || i.data.start || i.t}"><span class="ib" style="width:40px;height:40px;border-radius:50%">${I(icon[i.kind], 'sm')}</span><span class="t"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></span><span class="val">${W.clock(i.t)}</span></button>`).join('');
-    const head = `<header class="nav" style="grid-template-columns:1fr auto auto;gap:10px"><h1 style="grid-column:1;text-align:left;font-size:22px">${UI.showSearch ? 'Activity' : ''}</h1><button class="back" data-act="search-toggle" aria-label="Search">${I('search')}</button><button class="pill" data-act="export-activity" style="min-height:48px">${I('share', 'sm')} Export</button></header>`;
+    const rows = g => g.items.map(i => `<button class="row" data-act="activity-item" data-arg="${i.kind}:${i.data.id || i.data.start || i.t}"><span class="ib" style="width:calc(40 * var(--px));height:calc(40 * var(--px));border-radius:50%">${I(icon[i.kind], 'sm')}</span><span class="t"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></span><span class="val">${W.clock(i.t)}</span></button>`).join('');
+    const head = `<header class="nav" style="grid-template-columns:1fr auto auto;gap:calc(10 * var(--px))"><h1 style="grid-column:1;text-align:left;font-size:calc(20 * var(--px))">${UI.showSearch ? 'Activity' : ''}</h1><button class="back" data-act="search-toggle" aria-label="Search">${I('search')}</button><button class="pill" data-act="export-activity" style="min-height:calc(48 * var(--px))">${I('share', 'sm')} Export</button></header>`;
     return `${head}<div class="screen">
       ${UI.showSearch ? `<div class="search">${I('search', 'faint')}<input id="act-search" data-act-input="search" placeholder="Search activity" value="${esc(UI.search)}" autocomplete="off"></div>` : '<div class="big-title" style="margin-top:0">Activity</div>'}
       <div class="chips">${[['all', 'All'], ['journeys', 'Journeys'], ['charges', 'Charges'], ['alerts', 'Alerts']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="filter" data-arg="${k}">${l}</button>`).join('')}</div>
-      <div class="card"><b>This week</b><div class="week" style="margin-top:10px">
+      <div class="card"><b>This week</b><div class="week" style="margin-top:calc(10 * var(--px))">
         <div><b class="num">${cnt('act-km', +String(W.kmNum(kmWeek)).replace(/,/g, ''), W.kmNum(kmWeek))}<small> ${W.distUnit()}</small></b><span class="sub">Driven</span></div>
         <div><b class="num">${wk.filter(i => i.kind === 'charge').length}</b><span class="sub">Charge${wk.filter(i => i.kind === 'charge').length === 1 ? '' : 's'}</span></div>
         <div><b class="num">${wk.filter(i => i.kind === 'alert').length}</b><span class="sub">Alert${wk.filter(i => i.kind === 'alert').length === 1 ? '' : 's'}</span></div>
@@ -659,7 +659,7 @@
         row({ icon: 'key-round', title: 'Remote commands', val: W.S.commands.on ? 'On' : 'Off', go: 'commands' }),
       ]],
       ['Preferences', [
-        row({ icon: 'contrast', title: 'App appearance', go: 'appearance' }),
+        row({ icon: 'contrast', title: 'Theme and text size', go: 'appearance' }),
         row({ icon: 'globe', title: 'Units & region', go: 'units' }),
         row({ icon: 'layout-grid', title: 'iPhone widgets', sub: 'Live charging and where you parked', go: 'widgets' }),
       ]],
@@ -669,7 +669,7 @@
       ]],
     ];
     return `${nav('Account', { noBack: true })}<div class="screen">
-      <button class="card tight acct-car" data-go="connection" style="text-align:left;width:100%"><span class="art">${V.car({ main: true })}</span><span class="t" style="flex:1;display:grid;gap:4px"><b style="font-size:20px">${esc(W.S.car.name)}</b><span class="sub small">${W.CAR.model} ${W.CAR.variant}</span><span class="sub small"><span class="dot ${dotc}" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${dotc === 'off' ? 'var(--faint)' : dotc === 'stale' ? 'var(--warn)' : 'var(--ok)'}"></span>${conn}</span></span>${chev}</button>
+      <button class="card tight acct-car" data-go="connection" style="text-align:left;width:100%"><span class="art">${V.car({ main: true })}</span><span class="t" style="flex:1;display:grid;gap:calc(4 * var(--px))"><b style="font-size:calc(17 * var(--px))">${esc(W.S.car.name)}</b><span class="sub small">${W.CAR.model} ${W.CAR.variant}</span><span class="sub small"><span class="dot ${dotc}" style="display:inline-block;width:calc(9 * var(--px));height:calc(9 * var(--px));border-radius:50%;margin-right:calc(6 * var(--px));background:${dotc === 'off' ? 'var(--faint)' : dotc === 'stale' ? 'var(--warn)' : 'var(--ok)'}"></span>${conn}</span></span>${chev}</button>
       <div class="search">${I('search', 'faint')}<input id="acct-search" data-act-input="acct-search" placeholder="Search settings and features" autocomplete="off"></div>
       <div class="quick">
         <button data-go="roadside">${I('car')}Roadside help</button>
@@ -695,13 +695,14 @@
           ${has ? `<button class="btn ghost" data-act="photo-flip">${I('flip-horizontal-2')} Flip</button>` : ''}
         </div>
         <input type="file" id="photo-file" accept="image/*" hidden>
-        <p class="note" style="margin:0">A photo on a plain light background, or a cut-out PNG, works best: the background is removed for you. The photo stays on this phone and is never uploaded.${has ? ` <button class="linkrow" style="display:inline-flex;min-height:32px;font-size:inherit;color:var(--warn)" data-act="photo-remove">Remove photo</button>` : ''}</p>
+        <p class="note" style="margin:0">A photo on a plain light background, or a cut-out PNG, works best: the background is removed for you. The photo stays on this phone and is never uploaded.${has ? ` <button class="linkrow" style="display:inline-flex;min-height:calc(32 * var(--px));font-size:inherit;color:var(--warn)" data-act="photo-remove">Remove photo</button>` : ''}</p>
       </div>
       <div class="card form">
         <div class="field"><label for="car-name">Car name</label><input id="car-name" data-set="car.name" value="${esc(c.name)}" maxlength="24"></div>
         <div class="field"><label>Paint</label><div class="swatches">${W.COLOURS.map(x => `<button class="${x.id === c.colour ? 'on' : ''}" style="background:${x.hex}" data-act="colour" data-arg="${x.id}" aria-label="${x.name}"></button>`).join('')}</div><div class="sub small">${W.COLOURS.find(x => x.id === c.colour)?.name || ''} · used for the drawing and the top view</div></div>
       </div>
-      <div class="card form"><div class="field"><label>App appearance</label><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Match phone']].map(([k, l]) => `<button class="${W.S.theme === k ? 'on' : ''}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div></div></div>
+      <div class="card form"><div class="field"><label>App appearance</label><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Match phone']].map(([k, l]) => `<button class="${W.S.theme === k ? 'on' : ''}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div></div>
+        <div class="field" id="text-size"><label>Text size</label><div class="seg">${[['phone', 'Phone'], ['85', '85%'], ['70', '70%'], ['50', '50%']].map(([k, l]) => `<button class="${W.S.text === k ? 'on' : ''}" data-act="text" data-arg="${k}">${l}</button>`).join('')}</div><div class="sub small">Phone uses the text size set on your iPhone in Settings → Display & Brightness → Text Size. The percentages are of that size.</div></div></div>
     </div>`;
   };
 
@@ -737,7 +738,7 @@
         <div class="field"><label for="rtok">GitHub read token (optional)</label><input id="rtok" type="password" data-set="readToken" value="${esc(W.S.readToken)}" placeholder="Raises GitHub’s hourly limit" autocomplete="off"></div>
         <button class="btn primary full" data-act="test-conn">${I('refresh-cw')} Connect and refresh</button>
       </div>
-      ${live ? `<div class="card" style="padding:8px 20px">
+      ${live ? `<div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('App fetched', W.fetchedAt ? W.ago(W.fetchedAt) : 'not yet')}
         ${kv('Car last answered', b.lastOkAt ? W.ago(b.lastOkAt) : 'never')}
         ${kv('Bridge last tried', b.lastAttemptAt ? W.ago(b.lastAttemptAt) : 'never')}
@@ -746,12 +747,12 @@
         ${b.error ? `<div class="kv"><span class="warn">${esc(b.error)}</span></div>` : ''}
       </div>` : ''}
       <div class="card"><b>How the connection works</b>
-        <ol class="steps" style="margin-top:10px">
+        <ol class="steps" style="margin-top:calc(10 * var(--px))">
           <li>A GitHub Actions job in your <b>windsor</b> repository signs in to MG iSMART India with your phone number and password, kept as repository secrets.</li>
           <li>It reads the car every 10 minutes while charging or driving, every 30 minutes when parked and hourly at night.</li>
           <li>It writes the result to a secret gist. This app and your widgets read that gist.</li>
         </ol>
-        <p class="note" style="margin:10px 0 0">MG allows one sign-in per account, so the bridge and MG’s own app sign each other out. Step-by-step setup is in README.md in the repository.</p>
+        <p class="note" style="margin:calc(10 * var(--px)) 0 0">MG allows one sign-in per account, so the bridge and MG’s own app sign each other out. Step-by-step setup is in README.md in the repository.</p>
       </div>
     </div>`;
   };
@@ -763,31 +764,31 @@
         <div class="field"><label for="c-repo">Repository</label><input id="c-repo" data-set="commands.repo" value="${esc(c.repo)}" placeholder="your-name/windsor" autocapitalize="off"></div>
         <div class="field"><label for="c-tok">Token with Actions: read and write on that repository only</label><input id="c-tok" type="password" data-set="commands.token" value="${esc(c.token)}" autocomplete="off"></div>
       </div>
-      <div class="card"><b>What you can send</b><ol class="steps" style="margin-top:10px"><li>Lock and unlock</li><li>Start and stop climate</li><li>Find my car (flash lights and sound horn)</li></ol>
-        <p class="note" style="margin:10px 0 0">Each command starts the “Car command” workflow, which signs in with your control PIN (the MG_PIN secret). It reaches the car in about a minute. Anyone with this phone and token could unlock the car, so keep the token only here.</p></div>
+      <div class="card"><b>What you can send</b><ol class="steps" style="margin-top:calc(10 * var(--px))"><li>Lock and unlock</li><li>Start and stop climate</li><li>Find my car (flash lights and sound horn)</li></ol>
+        <p class="note" style="margin:calc(10 * var(--px)) 0 0">Each command starts the “Car command” workflow, which signs in with your control PIN (the MG_PIN secret). It reaches the car in about a minute. Anyone with this phone and token could unlock the car, so keep the token only here.</p></div>
     </div>`;
   };
   V.widgets = function () {
     const soc = Math.round(W.soc() ?? 0), c = W.chg() || {}, fin = W.finishAt(), p = (W.st() || {}).parked;
     const prev = `<div class="wprev">
-      <div class="w"><div class="k">${I('zap', 'sm')} ${W.isCharging() ? 'Charging · ' + W.nf(c.powerKw || 0, 1) + ' kW' : 'Battery'}</div><div><div class="bigp">${soc}%</div><div class="wbar" style="margin-top:8px"><span style="width:${soc}%"></span></div></div><div class="s">${W.isCharging() && fin ? `Full ~${W.clock(fin)} · ${W.dur((c.remainingMin || 0) * 60)}` : W.km(W.range()) + ' range'}</div></div>
-      <div class="w" style="padding:0">${V.map(V.parkedPoint(), {}).replace('class="map"', 'class="map" style="height:100%;border:0;border-radius:0"')}<div style="position:absolute;inset:auto 0 0 0;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85))"><div class="k" style="color:#fff">${I('map-pin', 'sm')} Parked${p ? ' · ' + W.dur(W.now() - p.since) : ''}</div><div class="s">${esc(p && p.address ? p.address.split(',')[0] : 'Location')}</div></div></div>
+      <div class="w"><div class="k">${I('zap', 'sm')} ${W.isCharging() ? 'Charging · ' + W.nf(c.powerKw || 0, 1) + ' kW' : 'Battery'}</div><div><div class="bigp">${soc}%</div><div class="wbar" style="margin-top:calc(8 * var(--px))"><span style="width:${soc}%"></span></div></div><div class="s">${W.isCharging() && fin ? `Full ~${W.clock(fin)} · ${W.dur((c.remainingMin || 0) * 60)}` : W.km(W.range()) + ' range'}</div></div>
+      <div class="w" style="padding:0">${V.map(V.parkedPoint(), {}).replace('class="map"', 'class="map" style="height:100%;border:0;border-radius:0"')}<div style="position:absolute;inset:auto 0 0 0;padding:calc(10 * var(--px)) calc(12 * var(--px));background:linear-gradient(transparent,rgba(0,0,0,.85))"><div class="k" style="color:#fff">${I('map-pin', 'sm')} Parked${p ? ' · ' + W.dur(W.now() - p.since) : ''}</div><div class="s">${esc(p && p.address ? p.address.split(',')[0] : 'Location')}</div></div></div>
       <div class="w med"><div class="half"><div class="k">${I('zap', 'sm')} ${esc(W.S.car.name)}</div><div class="bigp">${soc}%</div><div class="s">${W.isCharging() && fin ? 'Full ~' + W.clock(fin) : W.km(W.range())}</div></div><div class="half" style="padding:0">${V.map(V.parkedPoint(), {}).replace('class="map"', 'class="map" style="height:100%;border:0;border-radius:0"')}</div></div>
     </div>
-    <div class="lockw" style="background:#0e1116;padding:16px;border-radius:24px;color:#fff"><div class="circ">${soc}%</div><div class="rect">⚡ ${soc}% → ~${W.targetSoc() || 80}%<br>${p ? 'Parked ' + W.dur(W.now() - p.since) : ''}</div><span class="s">Lock Screen</span></div>`;
+    <div class="lockw" style="background:#0e1116;padding:calc(16 * var(--px));border-radius:calc(24 * var(--px));color:#fff"><div class="circ">${soc}%</div><div class="rect">⚡ ${soc}% → ~${W.targetSoc() || 80}%<br>${p ? 'Parked ' + W.dur(W.now() - p.since) : ''}</div><span class="s">Lock Screen</span></div>`;
     return `${nav('iPhone widgets')}<div class="screen">
       <p class="note">Home Screen and Lock Screen widgets come from the free <b>Scriptable</b> app. They read the same gist as this app and update every few minutes when iOS allows.</p>
       ${prev}
-      <div class="card"><b>Set up</b><ol class="steps" style="margin-top:10px">
+      <div class="card"><b>Set up</b><ol class="steps" style="margin-top:calc(10 * var(--px))">
         <li>Install <b>Scriptable</b> from the App Store.</li>
-        <li>In Scriptable, tap +, paste the widget script, and name it <b>Windsor Widget</b>. <button class="linkrow" style="display:inline-flex;min-height:36px" data-act="copy-script" data-arg="Windsor Widget.js">${I('copy', 'sm')} Copy script</button></li>
-        <li>Run it once. It asks for your gist ID${W.S.gistId ? ` (<button class="linkrow" style="display:inline-flex;min-height:32px;font-size:inherit" data-act="copy-gist">${I('copy', 'sm')} copy yours</button>)` : ''} and remembers it.</li>
+        <li>In Scriptable, tap +, paste the widget script, and name it <b>Windsor Widget</b>. <button class="linkrow" style="display:inline-flex;min-height:calc(36 * var(--px))" data-act="copy-script" data-arg="Windsor Widget.js">${I('copy', 'sm')} Copy script</button></li>
+        <li>Run it once. It asks for your gist ID${W.S.gistId ? ` (<button class="linkrow" style="display:inline-flex;min-height:calc(32 * var(--px));font-size:inherit" data-act="copy-gist">${I('copy', 'sm')} copy yours</button>)` : ''} and remembers it.</li>
         <li>Home Screen: long-press, tap Edit → Add Widget → <b>Scriptable</b>. Pick small, medium or large, then long-press the new widget → Edit Widget → Script: <b>Windsor Widget</b>.</li>
         <li>Parameter: <b>charging</b> for battery and live charging, <b>parking</b> for the map, or leave it empty. Empty shows both on medium and large, and on small switches to the map when the car isn’t plugged in.</li>
         <li>Lock Screen: long-press the Lock Screen → Customise → Lock Screen → add a Scriptable widget (round, rectangular or the line above the clock) and choose <b>Windsor Widget</b> the same way.</li>
-        <li>Parking backup: add the <b>Windsor Park</b> script as well. <button class="linkrow" style="display:inline-flex;min-height:36px" data-act="copy-script" data-arg="Windsor Park.js">${I('copy', 'sm')} Copy script</button> Run it once to allow location. Then in Shortcuts → Automation → New → <b>CarPlay</b> → Disconnects → Run Immediately, add Scriptable’s “Run Script” and choose Windsor Park. No CarPlay? Use <b>Bluetooth</b> → your car instead.</li>
+        <li>Parking backup: add the <b>Windsor Park</b> script as well. <button class="linkrow" style="display:inline-flex;min-height:calc(36 * var(--px))" data-act="copy-script" data-arg="Windsor Park.js">${I('copy', 'sm')} Copy script</button> Run it once to allow location. Then in Shortcuts → Automation → New → <b>CarPlay</b> → Disconnects → Run Immediately, add Scriptable’s “Run Script” and choose Windsor Park. No CarPlay? Use <b>Bluetooth</b> → your car instead.</li>
       </ol></div>
-      <div class="card"><b>What you’ll see</b><ul class="steps" style="margin-top:10px">
+      <div class="card"><b>What you’ll see</b><ul class="steps" style="margin-top:calc(10 * var(--px))">
         <li>While charging: battery %, power, the estimated level it will stop at, the finish time and a live countdown.</li>
         <li>Parked: a map with a pin, how long it has been there and the street. Tap it to open Apple Maps.</li>
         <li>A green pin means the spot came from your iPhone because it’s newer than the car’s last report.</li>
@@ -798,7 +799,7 @@
   };
   V.roadside = function () {
     return `${nav('Roadside help')}<div class="screen">
-      <div class="card" style="display:grid;gap:12px"><b style="font-size:20px">Emergency: 112</b><span class="sub">Police, fire and ambulance anywhere in India.</span><a class="btn danger full" href="tel:112">${I('phone')} Call 112</a></div>
+      <div class="card" style="display:grid;gap:calc(12 * var(--px))"><b style="font-size:calc(17 * var(--px))">Emergency: 112</b><span class="sub">Police, fire and ambulance anywhere in India.</span><a class="btn danger full" href="tel:112">${I('phone')} Call 112</a></div>
       <div class="card form"><div class="field"><label for="rsa">MG roadside assistance number</label><input id="rsa" type="tel" data-set="rsa" value="${esc(W.S.rsa)}" placeholder="From your owner’s manual or MG app"></div>
         ${W.S.rsa ? `<a class="btn soft full" href="tel:${esc(W.S.rsa.replace(/[^\d+]/g, ''))}">${I('phone')} Call ${esc(W.S.rsa)}</a>` : ''}</div>
       ${W.S.dealer.phone ? `<div class="card"><b>${esc(W.S.dealer.name || 'Your dealer')}</b><div class="sub">${esc(W.S.dealer.phone)}</div></div>` : ''}
@@ -820,7 +821,7 @@
   V.about = function () {
     return `${nav('About')}<div class="screen">
       <div class="empty"><b>Hum</b><span>A personal companion app for ${esc(W.S.car.name)}, an ${W.CAR.model} ${W.CAR.variant}.</span></div>
-      <div class="card" style="padding:8px 20px">
+      <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('Version', '1.0')}
         ${kv('Car service', 'MG iSMART India, via your bridge')}
         ${kv('Icons', 'Lucide (ISC licence)')}
