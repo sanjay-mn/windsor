@@ -237,5 +237,20 @@ class CommandTest(unittest.TestCase):
         self.assertIsNone(f.written)
 
 
+class SetupTest(unittest.TestCase):
+    def test_check_skips_quietly_before_secrets(self):
+        saved_env = {k: os.environ.pop(k, None) for k in ("GIST_ID", "GIST_TOKEN", "GITHUB_OUTPUT")}
+        old_argv, saved = sys.argv, poll.read_gist
+        try:
+            sys.argv = ["poll.py", "--check"]
+            poll.read_gist = lambda: self.fail("should not read the gist")
+            self.assertEqual(poll.main(), 0)
+        finally:
+            sys.argv, poll.read_gist = old_argv, saved
+            for k, v in saved_env.items():
+                if v is not None:
+                    os.environ[k] = v
+
+
 if __name__ == "__main__":
     unittest.main()

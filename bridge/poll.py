@@ -480,6 +480,11 @@ def _report_failure(err: Exception, bridge: dict, now: int) -> None:
 def main() -> int:
     now = int(time.time())
     force = os.environ.get("FORCE", "").lower() == "true"
+    if "--check" in sys.argv and not (os.environ.get("GIST_ID") and os.environ.get("GIST_TOKEN")):
+        # Not set up yet: skip quietly rather than fail every 10 minutes.
+        print("Not set up yet: add the GIST_ID and GIST_TOKEN repository secrets (README step 4).")
+        set_output("due", "false")
+        return 0
     try:
         prev, history = read_gist()
     except (urllib.error.URLError, KeyError) as err:
