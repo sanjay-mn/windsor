@@ -17,7 +17,7 @@ Run modes
 Environment
   MG_PHONE, MG_PASSWORD    MG iSMART login (multi-factor login must be off)
   MG_VIN                   optional; the first car on the account otherwise
-  GIST_ID, GIST_TOKEN      the gist to write, and a token with the "gist" scope
+  GIST_ID, GIST_TOKEN      the gist (its ID or link) to write, and a token with the "gist" scope
   MG_PIN                   the 4-digit MG app PIN, needed only for --command
   FORCE                    "true" to poll even when not due
   SESSION_FILE             where the encrypted login session is cached
@@ -55,8 +55,15 @@ CAPS = {"trips": 400, "charges": 400, "events": 300, "daily": 420}
 
 # ---------------------------------------------------------------- gist I/O
 
+def gist_id_from(value: str) -> str:
+    """The gist ID, from the ID itself or from a link to the gist."""
+    value = (value or "").strip()
+    m = re.search(r"([0-9a-f]{20,40})(?:[/#?].*)?$", value, re.I)
+    return m.group(1) if m else value
+
+
 def _gist_request(method: str, body: dict | None = None) -> dict:
-    gist_id = os.environ["GIST_ID"].strip()
+    gist_id = gist_id_from(os.environ["GIST_ID"])
     req = urllib.request.Request(
         f"https://api.github.com/gists/{gist_id}",
         method=method,

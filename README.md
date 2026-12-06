@@ -48,7 +48,7 @@ It takes about 20 minutes. You need a free GitHub account and your MG iSMART pho
 1. Go to <https://gist.github.com>.
 2. Filename: `windsor-status.json`. Content: `{}`.
 3. Choose **Create secret gist**.
-4. Copy the ID: the long code at the end of the gist's address (`https://gist.github.com/<name>/`**`3f9c…`**).
+4. Copy the gist's address, for example with **Share → Copy** in Safari. Wherever this guide asks for the gist ID you can paste the whole address, or just the long code at its end (`https://gist.github.com/<name>/`**`3f9c…`**).
 
 A secret gist isn't listed anywhere, but anyone who has its address can read it, and it holds your car's location. Don't share the ID.
 

@@ -238,6 +238,12 @@ class CommandTest(unittest.TestCase):
 
 
 class SetupTest(unittest.TestCase):
+    def test_gist_id_from_link(self):
+        gid = "3f9c2a7b1d4e5f60718293a4b5c6d7e8"
+        for v in (gid, f" {gid}\n", f"https://gist.github.com/sanjay-mn/{gid}",
+                  f"https://gist.github.com/sanjay-mn/{gid}#file-windsor-status-json", f"gist.github.com/{gid}/"):
+            self.assertEqual(poll.gist_id_from(v), gid)
+
     def test_check_skips_quietly_before_secrets(self):
         saved_env = {k: os.environ.pop(k, None) for k in ("GIST_ID", "GIST_TOKEN", "GITHUB_OUTPUT")}
         old_argv, saved = sys.argv, poll.read_gist
