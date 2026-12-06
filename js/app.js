@@ -81,11 +81,17 @@
     if (root.style.fontSize !== size) root.style.fontSize = size;
   }
 
+  // Re-render for background updates, but not under an open sheet or while typing.
+  function quietRender() {
+    if (!document.querySelector('.scrim') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render();
+  }
+
   function banner() {
     if (W.isSample()) return `<div class="banner"><span><span class="dot off"></span>Sample data · no car connected</span><button data-act="exit-preview">Exit preview</button></div>`;
     const b = (W.st() || {}).bridge || {};
     if (W.feedError && !W.st()) return `<div class="banner"><span><span class="dot stale"></span>Can’t reach your car feed</span><button data-act="refresh">Retry</button></div>`;
     const cls = W.feedError || b.ok === false || W.isStale() ? 'stale' : '';
+    if (asking) return `<div class="banner"><span><span class="dot asking"></span>Asking your car…</span><span class="sub small">about a minute</span></div>`;
     const text = W.feedError ? 'Offline · showing saved data' : b.ok === false ? 'Car didn’t answer last time' : 'Live · updated ' + W.ago(W.updated());
     return `<div class="banner"><span><span class="dot ${cls}"></span>${text}</span><button data-act="refresh">Refresh</button></div>`;
   }
@@ -267,6 +273,70 @@
     climate_off: ['Turn climate off', 'This stops cabin conditioning.'],
     find_car: ['Find my car', 'This flashes the lights and sounds the horn.'],
   };
+  // Start one of the repository's workflows with the Remote commands token.
+  async function ghDispatch(file, inputs) {
+    const c = W.S.commands;
+    const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token.trim(), 'Content-Type': 'application/json' };
+    const repo = c.repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
+    const info = await fetch('https://api.github.com/repos/' + repo, { headers });
+    if (!info.ok) throw new Error(info.status === 404 ? 'repository not found for this token' : 'GitHub answered ' + info.status);
+    const ref = (await info.json()).default_branch || 'main';
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${file}/dispatches`, { method: 'POST', headers, body: JSON.stringify({ ref, inputs }) });
+    if (res.status !== 204) throw new Error('GitHub answered ' + res.status);
+    return { repo, headers };
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function finishedRun(ctx, file, sinceMs) {
+    const until = Date.now() + 5 * 60000;
+    await sleep(15000);
+    while (Date.now() < until) {
+      try {
+        const r = await fetch(`https://api.github.com/repos/${ctx.repo}/actions/workflows/${file}/runs?event=workflow_dispatch&per_page=5`, { headers: ctx.headers, cache: 'no-store' });
+        if (r.ok) {
+          const run = ((await r.json()).workflow_runs || []).find(x => Date.parse(x.created_at) >= sinceMs - 20000);
+          if (run && run.status === 'completed') return run;
+        }
+      } catch (e) { /* try again */ }
+      await sleep(8000);
+    }
+    return null;
+  }
+
+  // Swipe down or Refresh: with the Remote commands token, ask the car for fresh data now,
+  // instead of waiting for GitHub's schedule. Without it, just read the latest report again.
+  let asking = false;
+  const canAsk = () => !W.isSample() && W.S.commands.on && !!W.S.commands.repo && !!W.S.commands.token;
+  async function refreshNow() {
+    if (W.isSample()) { W.useSample(); quietRender(); return toast('Sample data refreshed'); }
+    if (!canAsk()) {
+      await W.refresh(); quietRender();
+      if (W.feedError) return toast(W.feedError);
+      const age = W.now() - (W.updated() || 0);
+      return toast(age > 600 ? `The car last reported ${W.ago(W.updated())}. To ask it right away, set up Remote commands.` : 'Updated ' + W.ago(W.updated()));
+    }
+    if (asking) return toast('Still asking your car…');
+    const b = (W.st() || {}).bridge || {};
+    if (b.loginBlockedUntil && b.loginBlockedUntil > W.now()) return toast(`MG rejected the last sign-in, so the bridge waits until ${W.clock(b.loginBlockedUntil)}. Check the MG_PHONE and MG_PASSWORD secrets.`);
+    if (b.lastAttemptAt && W.now() - b.lastAttemptAt < 60) { await W.refresh(); quietRender(); return toast('Updated ' + W.ago(W.updated())); }
+    asking = true; quietRender();
+    try {
+      const since = Date.now();
+      const ctx = await ghDispatch('car-status.yml', { force: 'true' });
+      toast('Asking your car. This takes about a minute.');
+      const run = await finishedRun(ctx, 'car-status.yml', since);
+      await W.refresh();
+      asking = false; quietRender();
+      const nb = (W.st() || {}).bridge || {};
+      if (!run) toast('GitHub is slow to start the bridge. The app updates when the car reports.');
+      else if (nb.ok === false) toast(nb.error ? 'The car didn’t answer: ' + nb.error : 'The car didn’t answer.');
+      else if (run.conclusion !== 'success') toast('The bridge run failed. Look at the latest Car status run on GitHub.');
+      else toast('Updated just now');
+    } catch (e) {
+      asking = false; quietRender();
+      toast('Couldn’t ask the car: ' + e.message + '.');
+    }
+  }
+
   function command(action) {
     const [label, what] = CMD[action];
     const car = W.car();
@@ -280,13 +350,7 @@
         return;
       }
       try {
-        const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token.trim(), 'Content-Type': 'application/json' };
-        const repo = c.repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
-        const info = await fetch('https://api.github.com/repos/' + repo, { headers });
-        if (!info.ok) throw new Error(info.status === 404 ? 'repository not found for this token' : 'GitHub answered ' + info.status);
-        const ref = (await info.json()).default_branch || 'main';
-        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/car-command.yml/dispatches`, { method: 'POST', headers, body: JSON.stringify({ ref, inputs: { action } }) });
-        if (res.status !== 204) throw new Error('GitHub answered ' + res.status);
+        await ghDispatch('car-command.yml', { action });
         toast(`${label} sent. The car usually responds within a minute or two.`);
         const sentAt = Date.now() / 1000;
         let tries = 0;
@@ -315,7 +379,7 @@
 
   const actions = {
     back,
-    refresh: async () => { toast('Refreshing…'); await W.refresh(); render(); if (W.feedError) toast(W.feedError); },
+    refresh: () => refreshNow(),
     'exit-preview': () => { if (W.S.gistId) { W.S.mode = 'live'; W.save(); W.feed = null; W.refresh().then(render); } else go('connection'); },
     mode: async m => { W.S.mode = m; W.save(); W.feed = null; await W.refresh(); render(); if (m === 'live' && W.feedError) toast(W.feedError); },
     'test-conn': async () => { W.S.mode = 'live'; W.S.gistId = W.gistIdFrom(W.S.gistId); W.save(); W.feed = null; toast('Connecting…'); await W.refresh(); render(); toast(W.feedError || 'Connected. Showing your car.'); },
@@ -538,12 +602,11 @@
     ptr.classList.add('busy');
     ptr.style.transform = 'translate(-50%, 44px)';
     const t0 = Date.now();
-    if (W.isSample()) W.useSample(); else await W.refresh();
-    await new Promise(r => setTimeout(r, Math.max(0, 700 - (Date.now() - t0))));
-    render();
+    const done = refreshNow();
+    if (!canAsk()) await done; // asking the car takes a minute: the banner shows it, so let go now
+    await sleep(Math.max(0, 700 - (Date.now() - t0)));
     ptr.classList.remove('busy', 'ready');
     ptr.style.cssText = '';
-    toast(W.feedError || (W.isSample() ? 'Sample data refreshed' : 'Updated ' + W.ago(W.updated())));
   });
 
   /* ------------------------------------------------------------ start */
@@ -553,7 +616,7 @@
     if (!force && Date.now() - lastFetch < 60000) return;
     lastFetch = Date.now();
     await W.refresh();
-    if (!document.querySelector('.scrim') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render();
+    quietRender();
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { applyText(); tick(); } });
   setInterval(() => { if (document.visibilityState === 'visible') tick(); }, 120000);

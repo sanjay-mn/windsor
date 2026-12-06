@@ -764,7 +764,7 @@
         <div class="field"><label for="c-repo">Repository</label><input id="c-repo" data-set="commands.repo" value="${esc(c.repo)}" placeholder="your-name/windsor" autocapitalize="off"></div>
         <div class="field"><label for="c-tok">Token with Actions: read and write on that repository only</label><input id="c-tok" type="password" data-set="commands.token" value="${esc(c.token)}" autocomplete="off"></div>
       </div>
-      <div class="card"><b>What you can send</b><ol class="steps" style="margin-top:calc(10 * var(--px))"><li>Lock and unlock</li><li>Start and stop climate</li><li>Find my car (flash lights and sound horn)</li></ol>
+      <div class="card"><b>What you can send</b><ol class="steps" style="margin-top:calc(10 * var(--px))"><li>Lock and unlock</li><li>Start and stop climate</li><li>Find my car (flash lights and sound horn)</li><li>Fresh data on demand: swipe down on any tab, or tap Refresh</li></ol>
         <p class="note" style="margin:calc(10 * var(--px)) 0 0">Each command starts the “Car command” workflow, which signs in with your control PIN (the MG_PIN secret). It reaches the car in about a minute. Anyone with this phone and token could unlock the car, so keep the token only here.</p></div>
     </div>`;
   };

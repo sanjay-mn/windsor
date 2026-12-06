@@ -29,7 +29,7 @@ Until you connect your car the app shows **sample data**, marked at the top of e
 - **Logins have a daily limit at MG.** The bridge saves its session (encrypted) between runs, so it signs in only when needed. If MG rejects a login, the bridge waits 6 hours before trying again.
 - **Two-step (OTP) login must be off** for the account the bridge uses. The bridge can't type in a code.
 - **Reading the car may wake it** briefly. Polls are spaced out to keep this low: every 10 minutes while charging or driving, every 30 minutes when parked, and hourly from midnight to 6 am.
-- **GitHub's schedules aren't exact.** Runs can start a few minutes late when GitHub is busy.
+- **GitHub's schedules aren't exact.** Scheduled runs often start late, and GitHub sometimes skips them, so the data can be 20 minutes or more old. Swiping down in the app only reads the latest report again, unless you set up remote commands (step 9): then it asks the car straight away.
 - **MG doesn't send the charge limit**, so the app estimates where charging will stop from the time left and the power. MG's service also has no "stop charging" command, and climate can only be switched on or off (it runs at the temperature last set in the car).
 
 ## Setup
@@ -127,6 +127,8 @@ The widget uses your iPhone's spot (shown with a green pin) only when it's newer
 3. In the app, go to **Account → Remote commands**, turn on **Send commands from this app**, and enter `your-github-name/windsor` and the token.
 
 The Unlock, climate and Find my car buttons then start the **Car command** workflow. The car responds in about a minute, and the app shows the result when the bridge reports back.
+
+The same token also lets you **ask the car for fresh data**: swipe down on any tab, or tap **Refresh**. The app starts the **Car status** workflow and shows "Asking your car…" until it reports, usually in about a minute.
 
 Anyone with that token can unlock your car. Keep it only in the app, and revoke it on GitHub if you lose your phone.
 
