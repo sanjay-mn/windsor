@@ -38,7 +38,7 @@ It takes about 20 minutes. You need a free GitHub account and your MG iSMART pho
 
 ### 1. Put the code on GitHub and turn on Pages
 
-1. Merge this branch into `main` of your repository (for example `sanjay-mn/windsor`).
+1. Put the code on the `main` branch of your repository (for example `sanjay-mn/windsor`), and make `main` the default branch: **Settings → General → Default branch**. Scheduled workflows run only on the default branch.
 2. Keep the repository **public**. GitHub Pages and unlimited Actions minutes are free only for public repositories. Your secrets stay secret, and the bridge prints nothing personal in its logs.
 3. **Settings → Pages → Build and deployment → Source: Deploy from a branch → `main` / `(root)` → Save.**
    After a minute the app is at `https://<your-github-name>.github.io/windsor/`.
