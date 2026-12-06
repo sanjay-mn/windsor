@@ -1,4 +1,4 @@
-/* Car artwork and custom icons, drawn for this app (not traced from any photo). */
+/* Car artwork and custom icons, drawn for this app from the car's published dimensions. */
 (function () {
   const A = (window.ART = {});
   let uid = 0;
@@ -13,74 +13,94 @@
   }
   A.mix = mix;
 
+  /* 18-inch two-tone aero alloy: five pairs of silver spokes on a dark disc. */
   function wheel(cx, cy, id) {
     let spokes = '';
-    for (let i = 0; i < 10; i++) {
-      spokes += `<rect x="${cx - 2.6}" y="${cy - 31}" width="5.2" height="21" rx="2.4" fill="url(#rim${id})" transform="rotate(${i * 36 + 8} ${cx} ${cy})"/>`;
-    }
-    return `<g>
-      <circle cx="${cx}" cy="${cy}" r="46" fill="#121316"/>
-      <circle cx="${cx}" cy="${cy}" r="43" fill="none" stroke="#24272c" stroke-width="3"/>
-      <circle cx="${cx}" cy="${cy}" r="33" fill="#24272d"/>
+    for (let i = 0; i < 5; i++) for (const d of [-9.5, 9.5]) spokes += `<use href="#sp${id}" transform="rotate(${i * 72 + d + 18})"/>`;
+    return `<g class="wheel" transform="translate(${cx} ${cy})"><g class="rot">
+      <circle r="48.5" fill="#111215"/>
+      <circle r="45.5" fill="none" stroke="#1d1f23" stroke-width="3"/>
+      <circle r="33.5" fill="#23272d"/>
+      <circle r="27" fill="#16191d"/>
       ${spokes}
-      <circle cx="${cx}" cy="${cy}" r="33" fill="none" stroke="#9aa0a8" stroke-width="1.6"/>
-      <circle cx="${cx}" cy="${cy}" r="10" fill="#8c929a"/>
-      <circle cx="${cx}" cy="${cy}" r="4.5" fill="#2a2d33"/>
-    </g>`;
+      <circle r="33" fill="none" stroke="url(#rl${id})" stroke-width="2.4"/>
+      <circle r="9.5" fill="#2b2f35"/><circle r="9.5" fill="none" stroke="#9ba2aa" stroke-width="1.2"/>
+      <path d="M-3.2 -1.4h6.4M-3.2 1.4h6.4" stroke="#c9ced4" stroke-width="1.1"/>
+    </g></g>`;
   }
 
-  /* Side view of a tall, short-nosed electric crossover, facing right. */
+  /* MG Windsor EV seen from the side, facing right. Drawn to its real proportions:
+     4295 mm long, 1677 mm tall, 2700 mm wheelbase, 215/55 R18 tyres (1 px ≈ 7.2 mm). */
   A.carSide = function (paint, opts) {
     opts = opts || {};
     const id = ++uid;
-    const hi = mix(paint, 0.38), mid = paint, lo = mix(paint, -0.42), edge = mix(paint, 0.6);
-    const body = 'M70 224 C64 224 62 218 62 210 L62 176 C62 168 64 160 66 150 L70 112 C72 92 78 72 90 60 C96 54 104 52 116 51 L380 50 C398 50 410 54 420 62 L486 122 C494 128 520 134 556 140 C580 144 592 150 594 164 L596 190 C597 204 594 220 584 224 L529 224 A54 54 0 1 0 431 224 L201 224 A54 54 0 1 0 99 224 Z';
-    const glass = 'M474 121 L415 66 C410 61 404 60 396 60 L124 61 C110 61 102 66 98 74 L89 106 C88 112 91 116 97 116 Z';
-    const glow = opts.charging ? `<g class="charging-glow"><circle cx="80" cy="150" r="5" fill="#74aef6"/><circle cx="80" cy="150" r="14" fill="#74aef6" opacity=".25"/></g>` : '';
-    return `<svg viewBox="0 0 640 280" role="img" aria-label="${opts.label || 'Your Windsor EV'}">
+    const hi = mix(paint, 0.42), up = mix(paint, 0.16), mid = paint, lo = mix(paint, -0.38), deep = mix(paint, -0.6);
+    const body = 'M52 236 L74.4 236 A57 57 0 1 1 179.6 236 L451.4 236 A57 57 0 1 1 556.6 236 L598 236 C610 236 617 232 619 222 L622 198 C623 182 622 168 617 158 C614 151 609 147 602 144 C578 134 546 123 514 113 L421 43 C414 37 405 33 393 32 L108 31 C88 31 72 33 62 38 C57 41 54 44 53 48 C49 70 45 92 42 112 C39 134 37 162 37 192 C37 214 40 228 52 236 Z';
+    const house = 'M514 113 L421 43 C414 37 405 33 393 32 L108 31 C88 31 72 33 62 38 C57 41 54 44 53 48 C50 66 47 86 45 104 L499 114 Z';
+    const dlo = 'M497 113 L414 50 C410 46.5 405 45 398 45 L110 45 C96 45 88 49 84 56 L70 92 C68 99 71 104 78 104 Z';
+    const cls = ['car', opts.cls, opts.charging && 'charging', opts.moving && 'moving'].filter(Boolean).join(' ');
+    return `<svg class="${cls}" viewBox="0 0 640 280" role="img" aria-label="${opts.label || 'Your Windsor EV'}">
       <defs>
-        <linearGradient id="bd${id}" x1="0" y1="50" x2="0" y2="224" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stop-color="${hi}"/><stop offset=".38" stop-color="${mid}"/><stop offset=".62" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/>
+        <linearGradient id="bd${id}" x1="0" y1="31" x2="0" y2="238" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="${hi}"/><stop offset=".38" stop-color="${up}"/><stop offset=".47" stop-color="${hi}"/><stop offset=".53" stop-color="${mid}"/><stop offset=".8" stop-color="${lo}"/><stop offset="1" stop-color="${deep}"/>
         </linearGradient>
-        <linearGradient id="gl${id}" x1="0" y1="60" x2="0" y2="120" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stop-color="#3a4655"/><stop offset="1" stop-color="#0d1015"/>
+        <linearGradient id="sw${id}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
         </linearGradient>
-        <linearGradient id="rim${id}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#e3e6ea"/><stop offset="1" stop-color="#8f959d"/>
+        <linearGradient id="gl${id}" x1="0" y1="45" x2="0" y2="113" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#3c4958"/><stop offset=".55" stop-color="#1a212a"/><stop offset="1" stop-color="#0c0f13"/>
         </linearGradient>
-        <radialGradient id="sh${id}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        <linearGradient id="rf${id}" x1="0" y1="31" x2="0" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#4a5562"/><stop offset="1" stop-color="#101317"/>
+        </linearGradient>
+        <linearGradient id="rl${id}" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset="1" stop-color="#8b9199"/></linearGradient>
+        <linearGradient id="sg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f3f5"/><stop offset="1" stop-color="#9aa0a8"/></linearGradient>
+        <path id="sp${id}" d="M-2.8 -9 L-5 -31.5 Q0 -33 5 -31.5 L2.8 -9 Z" fill="url(#sg${id})"/>
+        <radialGradient id="sh${id}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".7" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        <radialGradient id="cg${id}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#74aef6" stop-opacity=".55"/><stop offset="1" stop-color="#74aef6" stop-opacity="0"/></radialGradient>
         <clipPath id="cl${id}"><path d="${body}"/></clipPath>
       </defs>
-      <ellipse cx="328" cy="252" rx="300" ry="16" fill="url(#sh${id})"/>
-      <circle cx="480" cy="206" r="53" fill="#0b0c0e"/><circle cx="150" cy="206" r="53" fill="#0b0c0e"/>
+      <ellipse class="glow" cx="330" cy="254" rx="290" ry="20" fill="url(#cg${id})"/>
+      <ellipse cx="330" cy="258" rx="304" ry="11" fill="url(#sh${id})"/>
+      <circle cx="127" cy="214" r="55" fill="#0a0b0d"/><circle cx="504" cy="214" r="55" fill="#0a0b0d"/>
       <path d="${body}" fill="url(#bd${id})"/>
       <g clip-path="url(#cl${id})">
-        <rect x="40" y="198" width="580" height="40" fill="#17191d" opacity=".92"/>
-        <path d="M60 132 C200 126 420 126 600 150 L600 158 C420 136 200 136 60 142 Z" fill="${edge}" opacity=".28"/>
-        <path d="M60 176 L600 186 L600 198 L60 198 Z" fill="#000" opacity=".16"/>
+        <rect x="0" y="0" width="640" height="280" fill="url(#sw${id})"/>
+        <path d="M40 120 C200 124 400 128 610 150 L610 156 C400 136 200 132 40 128 Z" fill="#fff" opacity=".13"/>
+        <rect x="150" y="226" width="330" height="14" fill="#15171b" opacity=".9"/>
+        <path d="M596 236 C596 226 596 214 600 205 L630 205 L630 240 Z" fill="#111316"/>
+        <path d="M30 214 L74 214 L72 240 L30 240 Z" fill="#14161a"/>
       </g>
-      <path d="${glass}" fill="url(#gl${id})"/>
-      <path d="M402 66 L446 110 L432 110 L392 68 Z" fill="#fff" opacity=".07"/>
-      <path d="M300 61 L310 61 L311 118 L301 118 Z" fill="#090a0c"/>
-      <path d="M168 61 L186 61 L192 117 L170 116 Z" fill="${mid}"/>
-      <path d="M168 61 L186 61 L192 117 L170 116 Z" fill="#000" opacity=".18"/>
-      <path d="M474 121 L418 68" stroke="#090a0c" stroke-width="7" stroke-linecap="round"/>
-      <g fill="none" stroke="#000" stroke-opacity=".38" stroke-width="1.4">
-        <path d="M466 124 L446 172 C442 182 438 190 432 198"/>
-        <path d="M306 120 L304 198"/>
-        <path d="M190 118 L198 156 C201 166 202 176 202 198"/>
+      <path d="M74.4 236 A57 57 0 1 1 179.6 236" fill="none" stroke="#14161a" stroke-width="4.5"/>
+      <path d="M451.4 236 A57 57 0 1 1 556.6 236" fill="none" stroke="#14161a" stroke-width="4.5"/>
+      <path d="${house}" fill="#0e1013"/>
+      <path d="M514 113 L421 43 C414 37 405 33 393 32 L108 31 C88 31 72 33 62 38" fill="none" stroke="url(#rf${id})" stroke-width="3" opacity=".9"/>
+      <path d="${dlo}" fill="url(#gl${id})"/>
+      <path d="M420 52 L470 92 L452 92 L404 52 Z M380 50 L400 50 L432 82 L418 82 Z" fill="#fff" opacity=".06"/>
+      <path d="M478 112 L456 71" stroke="#0b0d10" stroke-width="3.2"/>
+      <path d="M323 45 L332 45 L327 108 L318 108 Z" fill="#0b0d10"/>
+      <path d="M168 45 L184 45 L194 104 L178 104 Z" fill="#0b0d10"/>
+      <g fill="none" stroke="#000" stroke-opacity=".42" stroke-width="1.3">
+        <path d="M488 116 L461 170 A63 63 0 0 0 443.6 232"/>
+        <path d="M322 109 C321 150 321 200 322 232"/>
+        <path d="M190 106 C192 150 192 200 189 232"/>
       </g>
-      <rect x="388" y="131" width="28" height="6" rx="3" fill="${mix(paint, 0.15)}" stroke="#000" stroke-opacity=".3"/>
-      <rect x="250" y="131" width="28" height="6" rx="3" fill="${mix(paint, 0.15)}" stroke="#000" stroke-opacity=".3"/>
-      <path d="M452 120 C450 109 461 104 474 106 L478 118 Z" fill="#101215"/>
-      <path d="M566 144 C580 146 590 151 594 160" fill="none" stroke="#dff0ff" stroke-width="9" stroke-linecap="round" opacity=".22"/>
-      <path d="M566 144 C580 146 590 151 594 160" fill="none" stroke="#eef7ff" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M578 174 L596 176 L596 186 L580 186 C576 186 575 176 578 174 Z" fill="#0f1114"/>
-      <path d="M582 180 L594 180" stroke="#eef7ff" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M71 108 C68 118 66 126 65 134" fill="none" stroke="#e0313c" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M90 60 C104 52 116 51 130 51" fill="none" stroke="#101215" stroke-width="5" stroke-linecap="round"/>
-      ${wheel(150, 206, id)}${wheel(480, 206, id)}
-      ${glow}
+      <path d="M446 213 C380 216.5 262 216.5 196 211" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2.6" transform="translate(0 2)"/>
+      <path d="M446 213 C380 216.5 262 216.5 196 211" fill="none" stroke="#d3d8dd" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="356" y="127" width="30" height="5.5" rx="2.75" fill="${mix(paint, -0.2)}" stroke="#000" stroke-opacity=".35"/>
+      <rect x="212" y="125" width="28" height="5.5" rx="2.75" fill="${mix(paint, -0.2)}" stroke="#000" stroke-opacity=".35"/>
+      <path d="M472 118 C466 107 472 99 487 99 C497 99 503 104 501 110 L497 116 Z" fill="${up}"/>
+      <path d="M472 118 C470 112 472 108 478 106 L499 112 L497 116 Z" fill="#121418"/>
+      <path d="M603 167 L620 169.5 C622.5 171 622.5 186 620 188 L605 187.5 C599 186 598 170 603 167 Z" fill="#0d0f12"/>
+      <g class="lights">
+        <path d="M588 139 C600 142 610 147 616 155" fill="none" stroke="#e6f4ff" stroke-width="9" stroke-linecap="round" opacity=".22"/>
+        <path d="M588 139 C600 142 610 147 616 155" fill="none" stroke="#f4faff" stroke-width="3" stroke-linecap="round"/>
+        <path d="M607 175.5 L618 177" stroke="#eaf6ff" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <path d="M601 233.5 C611 233 616 229.5 618 222" fill="none" stroke="#c9ced4" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M42 110 L66 113.5" stroke="#ff4d55" stroke-width="8" stroke-linecap="round" opacity=".22"/>
+      <path d="M42 110 L66 113.5" stroke="#e2303b" stroke-width="3.6" stroke-linecap="round"/>
+      ${wheel(127, 214, id)}${wheel(504, 214, id)}
     </svg>`;
   };
 
@@ -88,27 +108,29 @@
   A.carTop = function (paint, open) {
     open = open || {};
     const id = ++uid;
-    const hi = mix(paint, 0.3), lo = mix(paint, -0.35);
-    const o = (k, d) => open[k] ? `<path d="${d}" fill="none" stroke="#f5a03a" stroke-width="5" stroke-linecap="round"/>` : '';
-    return `<svg viewBox="0 0 200 420" role="img" aria-label="Car seen from above">
+    const hi = mix(paint, 0.34), lo = mix(paint, -0.36);
+    const o = (k, d) => open[k] ? `<path class="open" d="${d}" fill="none" stroke="#f5a03a" stroke-width="5" stroke-linecap="round"/>` : '';
+    return `<svg class="car-top" viewBox="0 0 200 420" role="img" aria-label="Car seen from above">
       <defs>
-        <linearGradient id="tb${id}" x1="0" x2="1"><stop offset="0" stop-color="${lo}"/><stop offset=".25" stop-color="${hi}"/><stop offset=".75" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
-        <linearGradient id="tg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4757"/><stop offset="1" stop-color="#11151b"/></linearGradient>
+        <linearGradient id="tb${id}" x1="0" x2="1"><stop offset="0" stop-color="${lo}"/><stop offset=".22" stop-color="${hi}"/><stop offset=".78" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
+        <linearGradient id="tg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a5a"/><stop offset="1" stop-color="#0f1318"/></linearGradient>
       </defs>
-      <ellipse cx="100" cy="214" rx="96" ry="200" fill="#000" opacity=".35"/>
-      <rect x="4" y="128" width="20" height="12" rx="5" fill="#15181c"/><rect x="176" y="128" width="20" height="12" rx="5" fill="#15181c"/>
-      <path d="M100 14 C142 14 170 22 176 50 L181 122 C183 200 183 300 179 378 C177 400 150 408 100 408 C50 408 23 400 21 378 C17 300 17 200 19 122 L24 50 C30 22 58 14 100 14 Z" fill="url(#tb${id})"/>
-      <path d="M44 30 C70 22 130 22 156 30" stroke="#eef7ff" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M48 398 C76 403 124 403 152 398" stroke="#e0313c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <path d="M40 112 C70 102 130 102 160 112 L154 152 C120 146 80 146 46 152 Z" fill="url(#tg${id})"/>
-      <rect x="48" y="158" width="104" height="168" rx="18" fill="url(#tg${id})"/>
-      <path d="M58 172 L96 172 L60 300 Z" fill="#fff" opacity=".06"/>
-      <path d="M48 336 C80 330 120 330 152 336 L148 366 C118 372 82 372 52 366 Z" fill="url(#tg${id})"/>
-      <path d="M22 150 L28 150 L28 330 L22 330 Z M172 150 L178 150 L178 330 L172 330 Z" fill="#11151b"/>
-      <path d="M19 236 H31 M169 236 H181" stroke="#000" stroke-opacity=".45" stroke-width="2"/>
-      ${o('passenger', 'M20 152 L20 232')}${o('driver', 'M180 152 L180 232')}
-      ${o('rearLeft', 'M20 240 L20 326')}${o('rearRight', 'M180 240 L180 326')}
-      ${o('boot', 'M52 392 C84 398 116 398 148 392')}${o('bonnet', 'M42 98 C70 90 130 90 158 98')}
+      <ellipse cx="100" cy="214" rx="98" ry="204" fill="#000" opacity=".35"/>
+      <path d="M2 110 C2 104 8 102 22 104 L24 118 C12 120 4 118 2 110 Z M198 110 C198 104 192 102 178 104 L176 118 C188 120 196 118 198 110 Z" fill="#14171b"/>
+      <path d="M100 10 C142 10 168 18 175 42 L181 116 C183 200 183 300 180 380 C178 402 152 410 100 410 C48 410 22 402 20 380 C17 300 17 200 19 116 L25 42 C32 18 58 10 100 10 Z" fill="url(#tb${id})"/>
+      <path d="M36 24 C72 15 128 15 164 24" stroke="#f1f8ff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M56 40 C80 36 120 36 144 40 M60 60 C84 57 116 57 140 60" stroke="#fff" stroke-opacity=".12" stroke-width="1.5" fill="none"/>
+      <path d="M36 102 C68 90 132 90 164 102 L158 150 C122 143 78 143 42 150 Z" fill="url(#tg${id})"/>
+      <path d="M40 150 C78 144 122 144 160 150 L160 346 C122 340 78 340 40 346 Z" fill="#0f1216"/>
+      <rect x="48" y="158" width="104" height="176" rx="16" fill="url(#tg${id})"/>
+      <path d="M60 170 L100 170 L62 300 Z" fill="#fff" opacity=".07"/>
+      <path d="M46 350 C80 343 120 343 154 350 L150 374 C118 380 82 380 50 374 Z" fill="url(#tg${id})"/>
+      <path d="M22 150 L28 150 L28 334 L22 334 Z M172 150 L178 150 L178 334 L172 334 Z" fill="#0f1216"/>
+      <path d="M19 238 H31 M169 238 H181" stroke="#000" stroke-opacity=".45" stroke-width="2"/>
+      <path d="M44 402 C80 408 120 408 156 402" stroke="#e2303b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      ${o('passenger', 'M19 152 L19 234')}${o('driver', 'M181 152 L181 234')}
+      ${o('rearLeft', 'M19 242 L19 330')}${o('rearRight', 'M181 242 L181 330')}
+      ${o('boot', 'M50 394 C84 400 116 400 150 394')}${o('bonnet', 'M40 88 C70 80 130 80 160 88')}
     </svg>`;
   };
 

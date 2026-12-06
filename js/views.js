@@ -21,6 +21,18 @@
   const sampleBadge = () => W.isSample() ? ' <span class="badge">Sample</span>' : '';
   const yesno = (b, y = 'Open', n = 'Closed') => b == null ? 'Not reported' : b ? y : n;
   const toggle = (key, on, label) => `<label class="toggle" aria-label="${label}"><input type="checkbox" data-set="${key}" ${on ? 'checked' : ''}><span></span></label>`;
+  /* The car: the owner's photo when they've added one, otherwise the drawing in their paint colour.
+     `main` marks the one picture per screen that morphs between screens. */
+  V.car = function (o = {}) {
+    const st = W.car(), charging = o.status && W.isCharging(), moving = o.status && !!st.moving;
+    if (PHOTO.url && W.S.car.photo) {
+      return `<span class="photo${o.main ? ' vtcar' : ''}${o.arrive ? ' arrive' : ''}${charging ? ' charging' : ''}${W.S.car.flip ? ' flip' : ''}"${o.w ? ` style="width:${o.w}px"` : ''}><img src="${PHOTO.url}" alt="${esc(W.S.car.name)}" decoding="async"></span>`;
+    }
+    const svg = ART.carSide(W.paint(), { cls: [o.main && 'vtcar', o.arrive && 'arrive'].filter(Boolean).join(' '), charging, moving, label: esc(W.S.car.name) });
+    return o.w ? svg.replace('<svg ', `<svg style="width:${o.w}px" `) : svg;
+  };
+  const cnt = (k, v, text) => v == null || isNaN(v) ? (text ?? '—') : `<span data-count="${Math.round(v)}" data-k="${k}">${text ?? Math.round(v)}</span>`;
+  V.cnt = cnt;
   const modelLine = () => `${W.CAR.model} ${W.CAR.variant} · ${W.CAR.batteryKWh} kWh`;
   V.modelLine = modelLine;
 
@@ -53,7 +65,7 @@
     }
     const left = -(x - (tx - 1) * 256), top = -(y - (ty - 1) * 256);
     const pin = `<svg class="pin" width="44" height="54" viewBox="0 0 44 54"><path d="M22 52C22 52 40 33 40 21A18 18 0 0 0 4 21c0 12 18 31 18 31Z" fill="#74aef6" stroke="#0d1b2e" stroke-width="2"/><circle cx="22" cy="21" r="7" fill="#0d1b2e"/></svg>`;
-    return `<div class="map${opts.tall ? ' tall' : ''}"${opts.go ? ` data-go="${opts.go}"` : ''}>${streets(p.lat + p.lon)}<div class="tiles" style="left:calc(50% + ${left}px);top:calc(50% + ${top}px)">${imgs}</div>${pin}${opts.tools ? tools() : ''}<span class="credit">© OpenStreetMap</span>${opts.caption || ''}</div>`;
+    return `<div class="map${opts.tall ? ' tall' : ''}"${opts.go ? ` data-go="${opts.go}"` : ''}>${streets(p.lat + p.lon)}<div class="tiles" style="left:calc(50% + ${left}px);top:calc(50% + ${top}px)">${imgs}</div><span class="pulse"></span>${pin}${opts.tools ? tools() : ''}<span class="credit">© OpenStreetMap</span>${opts.caption || ''}</div>`;
   };
   function tools() {
     return `<div class="tools"><button data-act="cmd" data-arg="find_car" aria-label="Flash lights and sound horn">${I('siren')}</button><button data-act="cmd" data-arg="find_car" aria-label="Sound horn">${I('megaphone')}</button></div>`;
@@ -82,10 +94,10 @@
     return `<div class="screen flush">
       <section class="hero">
         <div class="hero-top"><div><h1>${esc(W.S.car.name)}</h1><div class="sub">Updated · ${W.ago(W.updated())}</div></div><button class="pill" data-go="charging">${status}</button></div>
-        <div class="carbox">${ART.carSide(W.paint(), { charging: W.isCharging(), label: esc(W.S.car.name) })}</div>
+        <div class="carbox">${V.car({ main: true, status: true, arrive: V.firstHome })}</div>
         <div class="stats">
-          <div><div class="lab">${I('battery-medium', 'sm')}Battery</div><div class="stat">${soc != null ? Math.round(soc) : '—'}<small>%</small></div></div>
-          <div><div class="lab">${I('navigation', 'sm')}Range</div><div class="stat">${W.kmNum(W.range())}<small>${W.distUnit()}</small></div></div>
+          <div><div class="lab">${I('battery-medium', 'sm')}Battery</div><div class="stat">${cnt('home-soc', soc)}<small>%</small></div></div>
+          <div><div class="lab">${I('navigation', 'sm')}Range</div><div class="stat">${cnt('home-range', W.range() == null ? null : +String(W.kmNum(W.range())).replace(/,/g, ''), W.kmNum(W.range()))}<small>${W.distUnit()}</small></div></div>
           <div><div class="lab">${I('thermometer', 'sm')}Cabin</div><div class="stat">${car.insideC != null ? W.temp(car.insideC, false).replace('°', '') : '—'}<small>${W.S.units.temp === 'F' ? '°F' : '°C'}</small></div></div>
         </div>
       </section>
@@ -191,7 +203,7 @@
   V.ownership = function () {
     return `${nav('Ownership folder')}<div class="screen">
       ${list([row({ icon: 'gauge', title: 'Lease kilometres', go: 'lease' }), row({ icon: 'briefcase', title: 'Business trips', go: 'business' })])}
-      <div class="empty">${ART.carSide(W.paint()).replace('<svg ', '<svg style="width:180px" ')}<b>${esc(W.S.car.name)}</b><span>${modelLine()}</span></div>
+      <div class="empty">${V.car({ main: true, w: 200 })}<b>${esc(W.S.car.name)}</b><span>${modelLine()}</span></div>
       ${list([
         row({ icon: 'file-text', title: 'Service records', go: 'maintenance' }),
         row({ icon: 'calendar', title: 'Service appointments', go: 'appointments' }),
@@ -440,7 +452,7 @@
       <line x1="${mL}" x2="${W_ - mR}" y1="${Y(target)}" y2="${Y(target)}" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="6 5" opacity=".8"/>
       <path d="${line(avg)}" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="5 4"/>
       <polygon points="${band}" fill="var(--accent)" opacity=".28"/>
-      <path d="${line(mid)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path class="draw" pathLength="1" d="${line(mid)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
       <text x="${W_ - mR + 6}" y="${mT - 2}" style="font-size:12px">${W.pUnit()}</text>`;
   };
 
@@ -455,7 +467,7 @@
     ];
     const car = (W.st() || {}).car || {};
     return `${nav('Vehicle & equipment')}<div class="screen">
-      <div class="carbox">${ART.carSide(W.paint())}</div>
+      <div class="carbox">${V.car({ main: true })}</div>
       <div class="card" style="padding:8px 20px">${rows.map(([k, v]) => kv(k, v)).join('')}${car.vinTail ? kv('VIN ends', esc(car.vinTail)) : ''}${car.color ? kv('Colour (from MG)', esc(car.color)) : ''}</div>
       <p class="note">Published figures for the 38 kWh Essence. Check your brochure or RC if anything differs.</p>
     </div>`;
@@ -531,8 +543,8 @@
       </div>` : '';
     return `<div class="screen">
       <div class="big-title">Charging</div>
-      <div class="chg-hero"><div><div class="pct">${soc != null ? Math.round(soc) : '—'}<small>%</small></div><div class="sub" style="display:flex;gap:10px;align-items:center">Battery ${sampleBadge()}</div></div><div>${ART.carSide(W.paint(), { charging: W.isCharging() })}</div></div>
-      <div><div class="bar"><span style="width:${soc || 0}%"></span>${tgt ? `<i style="left:${tgt}%"></i>` : ''}</div>${tgt ? `<div class="sub small" style="position:relative;height:20px"><span style="position:absolute;left:${tgt}%;transform:translateX(-50%)">~${tgt}%</span></div>` : ''}</div>
+      <div class="chg-hero"><div><div class="pct">${cnt('chg-soc', soc)}<small>%</small></div><div class="sub" style="display:flex;gap:10px;align-items:center">Battery ${sampleBadge()}</div></div><div class="chg-car">${V.car({ main: true, status: true })}</div></div>
+      <div><div class="bar${W.isCharging() ? ' live' : ''}"><span style="width:${soc || 0}%"></span>${tgt ? `<i style="left:${tgt}%"></i>` : ''}</div>${tgt ? `<div class="sub small" style="position:relative;height:20px"><span style="position:absolute;left:${tgt}%;transform:translateX(-50%)">~${tgt}%</span></div>` : ''}</div>
       <div style="display:flex;gap:14px;align-items:flex-start">${I('zap', 'blue')}<div>${line}</div></div>
       <button class="btn primary full" data-go="charge-info">${I('battery-charging')} Charging details</button>
       ${hc}
@@ -622,7 +634,7 @@
       ${UI.showSearch ? `<div class="search">${I('search', 'faint')}<input id="act-search" data-act-input="search" placeholder="Search activity" value="${esc(UI.search)}" autocomplete="off"></div>` : '<div class="big-title" style="margin-top:0">Activity</div>'}
       <div class="chips">${[['all', 'All'], ['journeys', 'Journeys'], ['charges', 'Charges'], ['alerts', 'Alerts']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="filter" data-arg="${k}">${l}</button>`).join('')}</div>
       <div class="card"><b>This week</b><div class="week" style="margin-top:10px">
-        <div><b class="num">${W.kmNum(kmWeek)}<small> ${W.distUnit()}</small></b><span class="sub">Driven</span></div>
+        <div><b class="num">${cnt('act-km', +String(W.kmNum(kmWeek)).replace(/,/g, ''), W.kmNum(kmWeek))}<small> ${W.distUnit()}</small></b><span class="sub">Driven</span></div>
         <div><b class="num">${wk.filter(i => i.kind === 'charge').length}</b><span class="sub">Charge${wk.filter(i => i.kind === 'charge').length === 1 ? '' : 's'}</span></div>
         <div><b class="num">${wk.filter(i => i.kind === 'alert').length}</b><span class="sub">Alert${wk.filter(i => i.kind === 'alert').length === 1 ? '' : 's'}</span></div>
       </div></div>
@@ -657,7 +669,7 @@
       ]],
     ];
     return `${nav('Account', { noBack: true })}<div class="screen">
-      <button class="card tight acct-car" data-go="connection" style="text-align:left;width:100%"><span class="art">${ART.carSide(W.paint())}</span><span class="t" style="flex:1;display:grid;gap:4px"><b style="font-size:20px">${esc(W.S.car.name)}</b><span class="sub small">${W.CAR.model} ${W.CAR.variant}</span><span class="sub small"><span class="dot ${dotc}" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${dotc === 'off' ? 'var(--faint)' : dotc === 'stale' ? 'var(--warn)' : 'var(--ok)'}"></span>${conn}</span></span>${chev}</button>
+      <button class="card tight acct-car" data-go="connection" style="text-align:left;width:100%"><span class="art">${V.car({ main: true })}</span><span class="t" style="flex:1;display:grid;gap:4px"><b style="font-size:20px">${esc(W.S.car.name)}</b><span class="sub small">${W.CAR.model} ${W.CAR.variant}</span><span class="sub small"><span class="dot ${dotc}" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${dotc === 'off' ? 'var(--faint)' : dotc === 'stale' ? 'var(--warn)' : 'var(--ok)'}"></span>${conn}</span></span>${chev}</button>
       <div class="search">${I('search', 'faint')}<input id="acct-search" data-act-input="acct-search" placeholder="Search settings and features" autocomplete="off"></div>
       <div class="quick">
         <button data-go="roadside">${I('car')}Roadside help</button>
@@ -671,16 +683,28 @@
   };
 
   V.appearance = function () {
-    const c = W.S.car;
+    const c = W.S.car, has = !!PHOTO.url;
     return `${nav('Appearance')}<div class="screen">
-      <div class="carbox">${ART.carSide(W.paint())}</div>
+      <div class="carbox">${V.car({ main: true })}</div>
+      <div class="card form">
+        <div class="field"><label>Picture of your car</label>
+          <div class="seg"><button class="${!(has && c.photo) ? 'on' : ''}" data-act="photo-use" data-arg="0">Drawing</button><button class="${has && c.photo ? 'on' : ''}" data-act="photo-use" data-arg="1">Your photo</button></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn soft" data-act="photo-pick">${I('image-plus')} ${has ? 'Change' : 'Choose photo'}</button>
+          ${has ? `<button class="btn ghost" data-act="photo-flip">${I('flip-horizontal-2')} Flip</button>` : ''}
+        </div>
+        <input type="file" id="photo-file" accept="image/*" hidden>
+        <p class="note" style="margin:0">A photo on a plain light background, or a cut-out PNG, works best: the background is removed for you. The photo stays on this phone and is never uploaded.${has ? ` <button class="linkrow" style="display:inline-flex;min-height:32px;font-size:inherit;color:var(--warn)" data-act="photo-remove">Remove photo</button>` : ''}</p>
+      </div>
       <div class="card form">
         <div class="field"><label for="car-name">Car name</label><input id="car-name" data-set="car.name" value="${esc(c.name)}" maxlength="24"></div>
-        <div class="field"><label>Paint</label><div class="swatches">${W.COLOURS.map(x => `<button class="${x.id === c.colour ? 'on' : ''}" style="background:${x.hex}" data-act="colour" data-arg="${x.id}" aria-label="${x.name}"></button>`).join('')}</div><div class="sub small">${W.COLOURS.find(x => x.id === c.colour)?.name || ''}</div></div>
+        <div class="field"><label>Paint</label><div class="swatches">${W.COLOURS.map(x => `<button class="${x.id === c.colour ? 'on' : ''}" style="background:${x.hex}" data-act="colour" data-arg="${x.id}" aria-label="${x.name}"></button>`).join('')}</div><div class="sub small">${W.COLOURS.find(x => x.id === c.colour)?.name || ''} · used for the drawing and the top view</div></div>
       </div>
       <div class="card form"><div class="field"><label>App appearance</label><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Match phone']].map(([k, l]) => `<button class="${W.S.theme === k ? 'on' : ''}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div></div></div>
     </div>`;
   };
+
   V.units = function () {
     const seg = (key, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${W.S.units[key] === k ? 'on' : ''}" data-act="unit" data-arg="${key}:${k}">${l}</button>`).join('')}</div>`;
     return `${nav('Units & region')}<div class="screen"><div class="card form">

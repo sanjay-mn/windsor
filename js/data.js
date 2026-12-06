@@ -8,7 +8,7 @@
   };
   W.COLOURS = [
     { id: 'clay', name: 'Clay Beige', hex: '#b6a68b' },
-    { id: 'turquoise', name: 'Turquoise Green', hex: '#4c8a86' },
+    { id: 'turquoise', name: 'Turquoise Green', hex: '#5e7882' },
     { id: 'pearl', name: 'Pearl White', hex: '#e4e5e2' },
     { id: 'starburst', name: 'Starburst Black', hex: '#25272b' },
     { id: 'aurora', name: 'Aurora Silver', hex: '#a6aab0' },
@@ -17,8 +17,8 @@
 
   const KEY = 'windsor.v1', FEEDKEY = 'windsor.feed.v1';
   const DEFAULTS = {
-    v: 1, mode: 'sample', gistId: '', readToken: '',
-    car: { name: 'My Windsor', colour: 'clay' },
+    v: 2, mode: 'sample', gistId: '', readToken: '',
+    car: { name: 'My Windsor', colour: 'turquoise', photo: true, flip: false },
     units: { pressure: 'psi', temp: 'C', distance: 'km', clock: '12' },
     theme: 'dark',
     price: 8, budget: null, homeKw: 7.4,
@@ -34,7 +34,8 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && s.v === 1) return deepMerge(structuredClone(DEFAULTS), s);
+      if (s && s.v === 1 && s.car && s.car.colour === 'clay') s.car.colour = 'turquoise'; // the old default
+      if (s && (s.v === 1 || s.v === 2)) return deepMerge(structuredClone(DEFAULTS), { ...s, v: 2 });
     } catch (e) { /* storage blocked or bad JSON: start fresh */ }
     return structuredClone(DEFAULTS);
   }

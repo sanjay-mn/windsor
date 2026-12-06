@@ -11,7 +11,46 @@
   };
   const TITLES = { home: 'Home', vehicle: 'Vehicle', charging: 'Charging', activity: 'Activity', account: 'Account' };
   const TAB_ICONS = { home: 'house', vehicle: 'car', charging: 'zap', activity: 'clock', account: 'circle-user' };
-  let cur = 'home', stack = [], suppress = false, chartObs = null;
+  let cur = 'home', stack = [], suppress = false, chartObs = null, enterT = 0, lastTap = { x: innerWidth / 2, y: 80 };
+  const scrolls = {}, counts = {};
+  const root = document.documentElement;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CAR_ROUTES = ['home', 'charging', 'account', 'appearance', 'ownership', 'equipment'];
+  addEventListener('pointerdown', e => { lastTap = { x: e.clientX, y: e.clientY }; }, true);
+
+  /* Animate a change of screen or state with the View Transitions API where the phone supports it.
+     kind: fwd (deeper), back, tab (switch tabs), fade (same screen), theme (circular reveal). */
+  function transition(kind, update, from) {
+    const noCar = !(CAR_ROUTES.includes(from || cur) && CAR_ROUTES.includes(cur));
+    if (!document.startViewTransition || calm() || document.hidden) { update(); return; }
+    root.dataset.vt = kind;
+    if (noCar) root.dataset.vtNocar = '';
+    let t;
+    try { t = document.startViewTransition(update); } catch (e) { delete root.dataset.vt; delete root.dataset.vtNocar; update(); return; }
+    if (kind === 'theme') {
+      const { x, y } = lastTap, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      t.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    }
+    t.finished.finally(() => { if (root.dataset.vt === kind) { delete root.dataset.vt; delete root.dataset.vtNocar; } });
+  }
+
+  const tabEl = document.createElement('nav');
+  tabEl.className = 'tabbar';
+  tabEl.setAttribute('aria-label', 'Main');
+  function syncTabs() {
+    if (!tabEl.isConnected) {
+      tabEl.innerHTML = '<span class="ind" aria-hidden="true"></span>' + TABS.map(k => `<button data-tab="${k}">${V.I(TAB_ICONS[k])}<span>${TITLES[k]}</span></button>`).join('');
+      document.body.appendChild(tabEl);
+    }
+    const t = tabOf(cur);
+    tabEl.style.setProperty('--i', TABS.indexOf(t));
+    for (const b of tabEl.querySelectorAll('button')) {
+      const on = b.dataset.tab === t;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-current', on ? 'page' : 'false');
+    }
+  }
 
   const routeOk = r => TABS.includes(r) || r in PARENT;
   const tabOf = r => TABS.includes(r) ? r : PARENT[r] || 'home';
@@ -31,24 +70,51 @@
     const text = W.feedError ? 'Offline · showing saved data' : b.ok === false ? 'Car didn’t answer last time' : 'Live · updated ' + W.ago(W.updated());
     return `<div class="banner"><span><span class="dot ${cls}"></span>${text}</span><button data-act="refresh">Refresh</button></div>`;
   }
-  function tabbar() {
-    const t = tabOf(cur);
-    return `<nav class="tabbar" aria-label="Main">${TABS.map(k => `<button class="${k === t ? 'on' : ''}" data-tab="${k}" aria-current="${k === t ? 'page' : 'false'}">${V.I(TAB_ICONS[k])}${TITLES[k]}</button>`).join('')}</nav>`;
-  }
 
-  function render() {
+  /* mode: quiet (same screen, no entrance), nav (new screen), tab (new tab: staggered), load (app start). */
+  function render(mode = 'quiet') {
     applyTheme();
     if (!W.feed) W.useSample();
+    root.style.setProperty('--paint', W.paint());
     const view = V[cur] || V.home;
     let html;
     try { html = view(); } catch (e) { console.error(e); html = `<div class="screen"><div class="card empty"><b>Something went wrong on this screen</b><span>${esc(e.message)}</span><button class="btn primary" data-tab="home">Go home</button></div></div>`; }
-    app.innerHTML = banner() + html + tabbar();
+    if (cur === 'home') V.firstHome = false;
+    app.innerHTML = banner() + html;
+    syncTabs();
     const bh = app.querySelector('.banner')?.offsetHeight || 44;
-    document.documentElement.style.setProperty('--bh', bh + 'px');
-    after();
+    root.style.setProperty('--bh', bh + 'px');
+    const enter = mode !== 'quiet' && !calm();
+    app.classList.toggle('enter', enter);
+    app.classList.toggle('stagger', enter && (mode === 'tab' || mode === 'load'));
+    if (enter) {
+      app.querySelectorAll('.screen > *').forEach((c, i) => c.style.setProperty('--i', Math.min(i, 9)));
+      clearTimeout(enterT);
+      enterT = setTimeout(() => app.classList.remove('enter', 'stagger'), 1500);
+    }
+    after(mode);
   }
 
-  function after() {
+  // Numbers count up the first time they appear, and glide when a new reading changes them.
+  function countUp(mode) {
+    for (const el of app.querySelectorAll('[data-count]')) {
+      const k = el.dataset.k, to = +el.dataset.count;
+      const from = k in counts ? counts[k] : mode === 'quiet' ? to : 0;
+      counts[k] = to;
+      if (from === to || calm()) continue;
+      const fmt = n => Math.round(n).toLocaleString('en-IN'), t0 = performance.now(), dur = 950;
+      el.textContent = fmt(from);
+      const step = t => {
+        const q = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - q, 4);
+        el.textContent = fmt(from + (to - from) * e);
+        if (q < 1 && el.isConnected) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
+  function after(mode) {
+    countUp(mode);
     for (const img of app.querySelectorAll('.tiles img')) {
       img.addEventListener('load', () => { img.style.opacity = 1; }, { once: true });
       img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
@@ -63,37 +129,78 @@
     }
   }
 
-  function go(route, push = true) {
+  function show(route, kind, uaDone) {
+    const from = cur;
+    scrolls[from] = scrollY;
+    cur = route;
+    closeSheet(true);
+    const update = () => { render(kind === 'tab' ? 'tab' : 'nav'); window.scrollTo(0, kind === 'back' ? scrolls[route] || 0 : 0); };
+    if (uaDone) update(); else transition(kind, update, from);
+  }
+  function go(route, push = true, kind) {
     if (!routeOk(route)) route = 'home';
     if (push && cur !== route) stack.push(cur);
-    cur = route;
-    closeSheet();
     if (location.hash.slice(1) !== route) { suppress = true; location.hash = route; }
-    render();
-    window.scrollTo(0, 0);
+    show(route, kind || (push ? 'fwd' : 'tab'));
   }
-  function back() { go(stack.pop() || tabOf(cur), false); }
-  addEventListener('hashchange', () => {
+  function back() { go(stack.pop() || tabOf(cur), false, 'back'); }
+  addEventListener('hashchange', e => {
     if (suppress) { suppress = false; return; }
     const r = location.hash.slice(1) || 'home';
-    if (stack.length && stack[stack.length - 1] === r) stack.pop();
-    else if (TABS.includes(r)) stack = [];
-    cur = routeOk(r) ? r : 'home';
-    closeSheet();
-    render(); window.scrollTo(0, 0);
+    let kind = 'fwd';
+    if (stack.length && stack[stack.length - 1] === r) { stack.pop(); kind = 'back'; }
+    else if (TABS.includes(r)) { stack = []; kind = 'tab'; }
+    // Safari's own swipe-back already animated it: don't animate twice.
+    show(routeOk(r) ? r : 'home', kind, e.hasUAVisualTransition);
   });
 
   /* ------------------------------------------------------------ sheets */
-  function closeSheet() { document.querySelectorAll('.scrim').forEach(s => s.remove()); }
+  function closeSheet(instant) {
+    for (const s of document.querySelectorAll('.scrim')) {
+      if (instant || calm()) { s.remove(); continue; }
+      if (s.classList.contains('out')) continue;
+      s.classList.add('out');
+      const sh = s.querySelector('.sheet');
+      sh.style.transition = 'transform .28s cubic-bezier(.4,0,.6,1), opacity .2s';
+      sh.style.transform = s.classList.contains('mid') ? 'scale(.94)' : 'translateY(105%)';
+      if (s.classList.contains('mid')) sh.style.opacity = 0;
+      setTimeout(() => s.remove(), 290);
+    }
+  }
   function sheet(html, mid) {
-    closeSheet();
+    closeSheet(true);
     const el = document.createElement('div');
     el.className = 'scrim' + (mid ? ' mid' : '');
     el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${mid ? '' : '<div class="grab"></div>'}${html}</div>`;
     el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-close]')) closeSheet(); });
     document.body.appendChild(el);
+    if (!mid) dragToClose(el);
     setTimeout(() => el.querySelector('input:not([type=hidden]),textarea')?.focus(), 60);
     return el;
+  }
+  // Bottom sheets follow the finger down and close when flicked or pulled far enough.
+  function dragToClose(scrim) {
+    const sh = scrim.querySelector('.sheet');
+    let y0 = null, dy = 0, t0 = 0;
+    sh.addEventListener('touchstart', e => {
+      if (sh.scrollTop > 0 || e.touches.length > 1 || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0;
+    }, { passive: true });
+    sh.addEventListener('touchmove', e => {
+      if (y0 == null) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      sh.style.transition = 'none';
+      sh.style.transform = dy ? `translateY(${dy}px)` : '';
+      scrim.style.setProperty('--dim', String(Math.max(0, 1 - dy / 500)));
+    }, { passive: true });
+    sh.addEventListener('touchend', () => {
+      if (y0 == null) return;
+      const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
+      y0 = null;
+      sh.style.transition = '';
+      if (dy > 130 || (fast && dy > 30)) closeSheet();
+      else { sh.style.transform = ''; scrim.style.removeProperty('--dim'); }
+    });
   }
   function confirmSheet(title, text, ok, onOk) {
     const el = sheet(`<h2>${title}</h2><p>${text}</p><div class="btnrow"><button class="btn ghost" data-close>Cancel</button><button class="btn soft" data-ok>${ok}</button></div>`, true);
@@ -115,7 +222,7 @@
     const t = document.createElement('div');
     t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(() => t.remove(), 3800);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 260); }, 3600);
   }
   async function copyText(text, label) {
     try { await navigator.clipboard.writeText(text); toast((label || 'Copied') + ' to the clipboard'); }
@@ -195,16 +302,23 @@
     'test-conn': async () => { W.S.mode = 'live'; W.S.gistId = W.gistIdFrom(W.S.gistId); W.save(); W.feed = null; toast('Connecting…'); await W.refresh(); render(); toast(W.feedError || 'Connected. Showing your car.'); },
     cmd: a => command(a),
     lock: () => command(W.car().locked === false ? 'lock' : 'unlock'),
-    keyless: () => sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${W.CAR.model} ${W.CAR.variant}</span><button class="btn ghost" data-close style="min-height:40px">Done</button></div><h2 style="font-size:34px">Keyless start</h2><p>Your Windsor’s Bluetooth digital key works in MG’s own app. A web app can’t act as a car key, so use MG’s app, or your key fob, to start the car.</p><div style="padding:10px 30px">${ART.carSide(W.paint())}</div>`),
-    cat: c => { UI.cat = c; render(); },
+    keyless: () => sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${W.CAR.model} ${W.CAR.variant}</span><button class="btn ghost" data-close style="min-height:40px">Done</button></div><h2 style="font-size:34px">Keyless start</h2><p>Your Windsor’s Bluetooth digital key works in MG’s own app. A web app can’t act as a car key, so use MG’s app, or your key fob, to start the car.</p><div style="padding:10px 30px">${V.car()}</div>`),
+    cat: c => transition('fade', () => { UI.cat = c; render(); }),
     tyre: k => { UI.tyre = k; render(); },
-    span: n => { UI.span = +n; render(); },
-    month: d => { UI.month = Math.min(0, UI.month + +d); render(); },
-    filter: f => { UI.filter = f; UI.limit = 40; render(); },
+    span: n => transition('fade', () => { UI.span = +n; render(); }),
+    month: d => transition('fade', () => { UI.month = Math.min(0, UI.month + +d); render(); }),
+    filter: f => transition('fade', () => { UI.filter = f; UI.limit = 40; render(); }),
     more: () => { UI.limit += 60; render(); },
     'search-toggle': () => { UI.showSearch = !UI.showSearch; if (!UI.showSearch) UI.search = ''; render(); },
-    colour: id => { W.S.car.colour = id; W.save(); render(); },
-    theme: t => { W.S.theme = t; W.save(); render(); },
+    colour: id => transition('fade', () => { W.S.car.colour = id; W.save(); render(); }),
+    theme: t => { if (t !== W.S.theme) transition('theme', () => { W.S.theme = t; W.save(); render(); }); },
+    'photo-pick': () => document.getElementById('photo-file')?.click(),
+    'photo-use': v => {
+      if (v === '1' && !PHOTO.url) return document.getElementById('photo-file')?.click();
+      transition('fade', () => { W.S.car.photo = v === '1'; W.save(); render(); });
+    },
+    'photo-flip': () => transition('fade', () => { W.S.car.flip = !W.S.car.flip; W.save(); render(); }),
+    'photo-remove': () => confirmSheet('Remove your photo?', 'The app goes back to the drawing of your car.', 'Remove', async () => { await PHOTO.clear(); transition('fade', () => render()); }),
     unit: kv => { const [k, v] = kv.split(':'); W.S.units[k] = v; W.save(); render(); },
     copy: t => copyText(t),
     'trip-swap': () => { const T = UI.trip; [T.from, T.to] = [T.to, T.from]; render(); },
@@ -301,7 +415,10 @@
 
   document.addEventListener('click', e => {
     const tab = e.target.closest('[data-tab]');
-    if (tab) { stack = []; closeSheet(); go(tab.dataset.tab, false); return; }
+    if (tab) {
+      if (tab.dataset.tab === cur) { window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); return; }
+      stack = []; go(tab.dataset.tab, false, 'tab'); return;
+    }
     const el = e.target.closest('[data-act],[data-go]');
     if (!el || el.disabled) return;
     if (el.dataset.act) {
@@ -338,8 +455,19 @@
     if (t.dataset.set && t.type === 'checkbox') { setPath(t.dataset.set, t.checked); if (t.dataset.set === 'commands.on') render(); }
     if (t.dataset.actChange === 'tyre') { UI.tyre = t.value; render(); }
     if (t.id === 'import-file' && t.files[0]) importCsv(t.files[0]);
+    if (t.id === 'photo-file' && t.files[0]) usePhoto(t.files[0]);
     if (t.dataset.set === 'car.name') render();
   });
+
+  async function usePhoto(file) {
+    toast('Preparing your photo…');
+    try {
+      const r = await PHOTO.process(file);
+      await PHOTO.save(r.blob);
+      transition('fade', () => { W.S.car.photo = true; W.save(); render(); });
+      toast(r.cut ? 'Photo added' : 'Photo added. Its background isn’t plain, so it was kept.');
+    } catch (e) { toast('Couldn’t use that photo: ' + e.message); }
+  }
 
   async function importCsv(file) {
     const rows = W.parseCsv(await file.text());
@@ -359,6 +487,45 @@
     toast(n ? `Imported ${n} charge${n > 1 ? 's' : ''}` : 'No rows with a date found. Use: date, start %, end %, kWh, cost, place.');
   }
 
+  /* ------------------------------------------------------------ pull to refresh */
+  const ptr = document.createElement('div');
+  ptr.className = 'ptr';
+  ptr.setAttribute('aria-hidden', 'true');
+  ptr.innerHTML = V.I('refresh-cw');
+  document.body.appendChild(ptr);
+  let pull = null;
+  addEventListener('touchstart', e => {
+    if (scrollY > 0 || e.touches.length > 1 || !TABS.includes(cur) || document.querySelector('.scrim') || ptr.classList.contains('busy')) return;
+    pull = { y0: e.touches[0].clientY, d: 0 };
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!pull) return;
+    const d = e.touches[0].clientY - pull.y0;
+    if (d <= 0 || scrollY > 0) { pull.d = 0; ptr.style.cssText = ''; return; }
+    pull.d = d;
+    const p = Math.min(1, d / 110);
+    ptr.style.transition = 'none';
+    ptr.style.opacity = p;
+    ptr.style.transform = `translate(-50%, ${Math.min(70, d * 0.45)}px) rotate(${d * 2.2}deg) scale(${0.6 + p * 0.4})`;
+    ptr.classList.toggle('ready', d >= 110);
+  }, { passive: true });
+  addEventListener('touchend', async () => {
+    if (!pull) return;
+    const ok = pull.d >= 110;
+    pull = null;
+    ptr.style.transition = '';
+    if (!ok) { ptr.style.cssText = ''; ptr.classList.remove('ready'); return; }
+    ptr.classList.add('busy');
+    ptr.style.transform = 'translate(-50%, 44px)';
+    const t0 = Date.now();
+    if (W.isSample()) W.useSample(); else await W.refresh();
+    await new Promise(r => setTimeout(r, Math.max(0, 700 - (Date.now() - t0))));
+    render();
+    ptr.classList.remove('busy', 'ready');
+    ptr.style.cssText = '';
+    toast(W.feedError || (W.isSample() ? 'Sample data refreshed' : 'Updated ' + W.ago(W.updated())));
+  });
+
   /* ------------------------------------------------------------ start */
   let lastFetch = 0;
   async function tick(force) {
@@ -373,5 +540,6 @@
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (W.S.theme === 'system') render(); });
 
   cur = routeOk(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
-  W.refresh().then(() => { lastFetch = Date.now(); render(); });
+  V.firstHome = true;
+  Promise.all([W.refresh(), PHOTO.load()]).then(() => { lastFetch = Date.now(); render('load'); });
 }

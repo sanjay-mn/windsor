@@ -91,6 +91,8 @@ From now on it runs by itself. If the run fails, open it and read the **Poll the
 
 The gist ID and any tokens you enter are kept only in this app on your phone.
 
+**Use a picture of your own car:** go to **Account → Car appearance → Your photo** and choose an image from your phone. A photo on a plain light background, or a cut-out PNG, works best: the app removes the background. Use **Flip** if the car faces the wrong way. The photo is kept only on your phone and is never uploaded or added to this repository. Without one, the app uses its drawing of the car in the paint colour you pick.
+
 ### 7. Add the widgets
 
 1. Install **Scriptable** from the App Store (free).
