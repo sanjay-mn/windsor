@@ -1,0 +1,73 @@
+name: Car status
+
+# Reads the Windsor through MG iSMART India and updates the status gist.
+# The check step decides whether the car is due a poll: every 10 min while
+# charging or driving, every 30 min when parked, hourly at night.
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Ask the car now, even if it isn't due
+        type: boolean
+        default: true
+
+concurrency:
+  group: car-status
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is the car due a poll?
+        id: due
+        run: python3 bridge/poll.py --check
+        env:
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force || 'false' }}
+
+      - if: steps.due.outputs.due == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bridge/requirements.txt
+
+      - if: steps.due.outputs.due == 'true'
+        run: pip install -r bridge/requirements.txt
+
+      - if: steps.due.outputs.due == 'true'
+        name: Restore the saved MG login
+        uses: actions/cache/restore@v4
+        with:
+          path: .mg-session.bin
+          key: mg-session-${{ github.run_id }}
+          restore-keys: mg-session-
+
+      - if: steps.due.outputs.due == 'true'
+        name: Poll the car
+        id: poll
+        run: python bridge/poll.py
+        env:
+          MG_PHONE: ${{ secrets.MG_PHONE }}
+          MG_PASSWORD: ${{ secrets.MG_PASSWORD }}
+          MG_VIN: ${{ secrets.MG_VIN }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force || 'false' }}
+
+      - if: steps.poll.outputs.session_changed == 'true'
+        name: Save the MG login for next time
+        uses: actions/cache/save@v4
+        with:
+          path: .mg-session.bin
+          key: mg-session-${{ github.run_id }}
