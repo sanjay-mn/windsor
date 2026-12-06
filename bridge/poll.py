@@ -196,6 +196,31 @@ def distance_m(lat1, lon1, lat2, lon2) -> float:
     return 12742000 * math.asin(math.sqrt(a))
 
 
+MOVING_MIN_KMH = 5        # a parked car's GPS drifts and can report a few km/h
+GPS_FRESH_S = 10 * 60     # a fix older than this says nothing about now
+
+
+def car_moving(st) -> bool:
+    """True only when the car is really being driven.
+
+    The client's own is_moving trusts any GPS speed above 0, but a parked car's
+    GPS drifts, and its last fix can still carry the speed from before it
+    stopped. So ask for a real speed from a recent fix, with the handbrake off.
+    """
+    gps = getattr(st, "gps", None)
+    if gps is None or not gps.has_fix:
+        return False
+    speed = gps.speed_kmh
+    if not isinstance(speed, (int, float)) or speed < MOVING_MIN_KMH:
+        return False
+    if getattr(st, "handbrake", None) is True:
+        return False
+    fix_at, status_at = gps.position_time, getattr(st, "status_time", None)
+    if fix_at and status_at and status_at - fix_at > GPS_FRESH_S:
+        return False
+    return True
+
+
 def map_status(st, vehicle=None) -> dict:
     """Turn the client's Status object into the app's plain JSON shape."""
     gps = getattr(st, "gps", None)
@@ -229,7 +254,8 @@ def map_status(st, vehicle=None) -> dict:
         "handbrake": st.handbrake,
         "canBusActive": st.can_bus_active,
         "powerModeRaw": st.power_mode_raw,
-        "moving": bool(st.is_moving),
+        "engineStatusRaw": getattr(st, "engine_status_raw", None),
+        "moving": car_moving(st),
         "speedKmh": _r(gps.speed_kmh) if gps is not None else None,
     }
     if st.charge is not None and st.charge.soc is not None:

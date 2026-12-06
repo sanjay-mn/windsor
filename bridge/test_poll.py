@@ -26,7 +26,7 @@ def status(t=1000, soc=50, odo=18000, moving=False, locked=True, charge=None, g=
         main_beam_on=False, climate_running=False, interior_temperature=24.0, exterior_temperature=29.0,
         fuel_level=soc, range_km=int(soc * 3.05), odometer_km=odo, aux_battery_voltage=v12,
         front_left_tyre_psi=36.0, front_right_tyre_psi=36.3, rear_left_tyre_psi=35.5, rear_right_tyre_psi=36.1,
-        tyre_monitor_status=0, handbrake=True, can_bus_active=False, power_mode_raw=0,
+        tyre_monitor_status=0, handbrake=not moving, can_bus_active=False, power_mode_raw=0,
         is_moving=moving, gps=g or gps(t=t, speed=30 if moving else 0), charge=charge,
     )
 
@@ -235,6 +235,27 @@ class CommandTest(unittest.TestCase):
             sys.argv = old_argv
             os.environ["MG_PIN"] = "1234"
         self.assertIsNone(f.written)
+
+
+class MovingTest(unittest.TestCase):
+    def test_parked_car_is_not_driving(self):
+        drift = status(g=gps(t=1000, speed=2.3))            # GPS drift while parked
+        self.assertFalse(poll.map_status(drift)["moving"])
+        braked = status(g=gps(t=1000, speed=40))             # handbrake on, whatever the GPS says
+        braked.handbrake = True
+        self.assertFalse(poll.map_status(braked)["moving"])
+        stale = status(t=5000, g=gps(t=1000, speed=40))     # speed from a fix an hour old
+        stale.handbrake = False
+        self.assertFalse(poll.map_status(stale)["moving"])
+        no_fix = status(g=gps(t=1000, speed=40, fix=False))
+        no_fix.handbrake = False
+        self.assertFalse(poll.map_status(no_fix)["moving"])
+
+    def test_driving(self):
+        self.assertTrue(poll.map_status(status(moving=True))["moving"])
+        unknown_brake = status(g=gps(t=1000, speed=25))
+        unknown_brake.handbrake = None
+        self.assertTrue(poll.map_status(unknown_brake)["moving"])
 
 
 class SetupTest(unittest.TestCase):
