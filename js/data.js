@@ -26,7 +26,7 @@
     maintenance: [], appointments: [], dealer: { name: '', phone: '', address: '', notes: '' },
     lease: null, business: { rate: 8, trips: [] },
     checks: { tyreDrop: true, tyreTarget: 2.48, lowSoc: 20, aux: true, unlocked: true },
-    commands: { repo: '', token: '', on: false },
+    commands: { repo: '', token: '', on: false }, autoAsk: true,
     climateAuto: { on: false, time: '08:10', days: [1, 2, 3, 4, 5] },
     rsa: '', homeLat: null, homeLon: null,
   };
@@ -252,6 +252,14 @@
 
   /* ------------------------------------------------------------ live feed */
   W.feed = null; W.feedError = null; W.fetchedAt = 0;
+  // The repository the bridge runs in: as typed in Car connection, or worked out from
+  // where the app is served (https://<owner>.github.io/<repo>/).
+  W.ghRepo = () => {
+    const typed = String(W.S.commands.repo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, '');
+    if (typed) return typed;
+    const owner = location.hostname.match(/^([\w-]+)\.github\.io$/i), name = location.pathname.split('/')[1];
+    return owner && name ? `${owner[1]}/${name}` : '';
+  };
   W.gistIdFrom = s => {
     s = String(s || '').trim();
     const m = s.match(/([0-9a-f]{20,40})(?:[/#?].*)?$/i);

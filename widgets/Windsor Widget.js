@@ -13,12 +13,17 @@
 //
 // Sizes: small, medium, large, and Lock Screen circular, rectangular and inline.
 // Run the script once in Scriptable to enter your gist ID.
+// Optional, from its menu: the GitHub token from the app, so the widget can start the
+// car bridge when its data is out of date (GitHub runs the bridge's own timer only a
+// few times a day).
 
 const BATTERY_KWH = 38;                 // Windsor EV Essence
 const ID_KEY = 'windsor.gistId';
 const OWNER_KEY = 'windsor.gistOwner';
 const TOKEN_KEY = 'windsor.readToken';  // optional, only if GitHub rate-limits you
 const APP_KEY = 'windsor.appUrl';       // optional link to your web app
+const ASK_KEY = 'windsor.askToken';     // optional: lets the widget start the bridge when data is old
+const REPO_KEY = 'windsor.repo';        // the bridge's repository, if not <gist owner>/windsor
 const STATUS_FILE = 'windsor-status.json';
 const PHONE_FILE = 'windsor-parked.json';
 const UA = 'WindsorWidget/1.0 (personal Scriptable widget)';
@@ -103,6 +108,38 @@ async function loadStatus(id) {
   } catch (e) {
     if (local.fileExists(cachePath)) return { data: JSON.parse(local.readString(cachePath)), fresh: false, error: e.message };
     throw e;
+  }
+}
+
+function bridgeRepo() {
+  if (Keychain.contains(REPO_KEY)) return Keychain.get(REPO_KEY);
+  const owner = Keychain.contains(OWNER_KEY) ? Keychain.get(OWNER_KEY).split(':')[1] : null;
+  return owner ? owner + '/windsor' : null;
+}
+
+// Start the car bridge when its report is older than its own interval (10 min while
+// charging or driving, 30 min otherwise). The bridge still checks whether the car is
+// due, so this never asks the car more often than its schedule intends.
+async function askIfStale(data, v) {
+  if (!Keychain.contains(ASK_KEY)) return false;
+  const b = data.bridge || {}, now = Date.now() / 1000;
+  if (b.loginBlockedUntil && b.loginBlockedUntil > now) return false;
+  if (now - (b.lastAttemptAt || 0) < (v.charging || v.driving ? 10 : 30) * 60) return false;
+  const path = local.joinPath(local.cacheDirectory(), 'windsor-asked.txt');
+  if (local.fileExists(path) && now - (Number(local.readString(path)) || 0) < 8 * 60) return false;
+  const repo = bridgeRepo();
+  if (!repo) return false;
+  local.writeString(path, String(now));
+  try {
+    const r = new Request(`https://api.github.com/repos/${repo}/actions/workflows/car-status.yml/dispatches`);
+    r.method = 'POST';
+    r.timeoutInterval = 15;
+    r.headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + Keychain.get(ASK_KEY), 'Content-Type': 'application/json', 'User-Agent': UA };
+    r.body = JSON.stringify({ ref: 'main', inputs: { force: 'false' } });
+    await r.load();
+    return r.response.statusCode === 204;
+  } catch (e) {
+    return false;
   }
 }
 
@@ -496,6 +533,10 @@ async function build(fam, mode) {
   // Refresh sooner while something is changing. iOS decides the exact time.
   let next = Date.now() + (v.charging || v.driving ? 5 : 15) * 60e3;
   if (v.finish && v.finish * 1000 > Date.now()) next = Math.min(next, v.finish * 1000 + 60e3);
+  // The car answers about a minute after the bridge starts: look again soon after.
+  if (config.runsInWidget || config.runsInAccessoryWidget) {
+    if (res.fresh && await askIfStale(res.data, v)) next = Math.min(next, Date.now() + 3 * 60e3);
+  }
   w.refreshAfterDate = new Date(next);
   return w;
 }
@@ -521,6 +562,14 @@ if (config.runsInWidget || config.runsInAccessoryWidget) {
       const v = await askText('Web app link', 'Tapping a charging widget opens this link. Leave it empty to remove it.', 'https://…', Keychain.contains(APP_KEY) ? Keychain.get(APP_KEY) : '');
       if (v == null) return;
       if (v) Keychain.set(APP_KEY, v); else if (Keychain.contains(APP_KEY)) Keychain.remove(APP_KEY);
+    }],
+    ['Ask the car when out of date (optional)', async () => {
+      const t = await askText('Ask the car', 'Paste the GitHub token from the app (Account → Car connection). The widget then starts the car bridge when its data is out of date. Leave empty to turn this off.', 'github_pat_…', '');
+      if (t == null) return;
+      if (!t) { if (Keychain.contains(ASK_KEY)) Keychain.remove(ASK_KEY); return; }
+      Keychain.set(ASK_KEY, t);
+      const r = await askText('Repository', 'The GitHub repository the car bridge runs in.', 'your-name/windsor', bridgeRepo() || '');
+      if (r) Keychain.set(REPO_KEY, r.replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, ''));
     }],
     ['GitHub token (optional)', async () => {
       const v = await askText('GitHub token', 'Only needed if GitHub limits how often the widget can read. A token with no scopes is enough. Leave empty to remove it.', 'Token', '');

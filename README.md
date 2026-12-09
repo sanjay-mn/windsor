@@ -29,7 +29,7 @@ Until you connect your car the app shows **sample data**, marked at the top of e
 - **Logins have a daily limit at MG.** The bridge saves its session (encrypted) between runs, so it signs in only when needed. If MG rejects a login, the bridge waits 6 hours before trying again.
 - **Two-step (OTP) login must be off** for the account the bridge uses. The bridge can't type in a code.
 - **Reading the car may wake it** briefly. Polls are spaced out to keep this low: every 10 minutes while charging or driving, every 30 minutes when parked, and hourly from midnight to 6 am.
-- **GitHub's schedules aren't exact.** Scheduled runs often start late, and GitHub sometimes skips them, so the data can be 20 minutes or more old. Swiping down in the app only reads the latest report again, unless you set up remote commands (step 9): then it asks the car straight away.
+- **GitHub's own timer is unreliable.** The bridge is scheduled every 10 minutes, but GitHub often runs it only a few times a day. So give the app a GitHub token (step 6a): it then starts the bridge itself when you open the app with old data, swipe down or tap Refresh, and the car answers in about a minute. The widget can do the same (step 7).
 - **MG doesn't send the charge limit**, so the app estimates where charging will stop from the time left and the power. MG's service also has no "stop charging" command, and climate can only be switched on or off (it runs at the temperature last set in the car).
 
 ## Setup
@@ -91,6 +91,19 @@ From now on it runs by itself. If the run fails, open it and read the **Poll the
 
 The gist ID and any tokens you enter are kept only in this app on your phone.
 
+### 6a. Fresh data on demand (recommended)
+
+1. Open <https://github.com/settings/personal-access-tokens/new>.
+2. Name it `windsor app` and set **Expiration** to 1 year.
+3. **Repository access:** choose **Only select repositories**, then your **windsor** repository.
+4. **Permissions → Repository permissions → Actions:** choose **Read and write**.
+5. Tap **Generate token** and copy it (it starts with `github_pat_`).
+6. In the app, go to **Account → Car connection** and paste it into **GitHub token**. The app works out the repository from its own address; type it only if you serve the app from somewhere else.
+
+From then on the app asks the car when you open it and the report is old (more than 10 minutes, or 5 while charging or driving), and whenever you swipe down or tap **Refresh**. The banner says "Asking your car…" until the car answers, usually in about a minute. You can turn off asking on opening in the same place.
+
+Each ask wakes the car briefly, and anyone with this token could start the bridge, or send commands once you turn them on (step 9). Keep it only in the app, and revoke it on GitHub if you lose your phone.
+
 **Use a picture of your own car:** go to **Account → Car appearance → Your photo** and choose an image from your phone. A photo on a plain light background, or a cut-out PNG, works best: the app removes the background. Use **Flip** if the car faces the wrong way. The photo is kept only on your phone and is never uploaded or added to this repository. Without one, the app uses its drawing of the car in the paint colour you pick.
 
 ### 7. Add the widgets
@@ -108,6 +121,8 @@ The gist ID and any tokens you enter are kept only in this app on your phone.
 
 iOS decides when widgets refresh. The script asks for every 5 minutes while charging or driving and every 15 minutes otherwise. The charging countdown ticks live in between. Live Activities and the Dynamic Island would need a native app built in Xcode.
 
+To keep the widget fresh even when GitHub's timer doesn't run, open *Windsor Widget* in Scriptable, choose **Ask the car when out of date**, and paste the same token as in step 6a. When the widget's data is older than the bridge's own interval (10 minutes while charging or driving, 30 minutes otherwise), it starts the bridge, at most once every 8 minutes, and shows the new data at its next refresh.
+
 ### 8. Parking backup (recommended)
 
 The car reports its position at the next poll, up to 30 minutes after you park. To get the right spot straight away:
@@ -122,15 +137,12 @@ The widget uses your iPhone's spot (shown with a green pin) only when it's newer
 
 ### 9. Remote commands (optional)
 
-1. Make sure the `MG_PIN` secret is set (step 4).
-2. Create another fine-grained token: **Repository access → Only select repositories → your windsor repository**. Under **Repository permissions**, set **Actions** to **Read and write**.
-3. In the app, go to **Account → Remote commands**, turn on **Send commands from this app**, and enter `your-github-name/windsor` and the token.
+1. Make sure the `MG_PIN` secret is set (step 4) and the GitHub token is in the app (step 6a).
+2. In the app, go to **Account → Remote commands** and turn on **Send commands from this app**.
 
 The Unlock, climate and Find my car buttons then start the **Car command** workflow. The car responds in about a minute, and the app shows the result when the bridge reports back.
 
-The same token also lets you **ask the car for fresh data**: swipe down on any tab, or tap **Refresh**. The app starts the **Car status** workflow and shows "Asking your car…" until it reports, usually in about a minute.
-
-Anyone with that token can unlock your car. Keep it only in the app, and revoke it on GitHub if you lose your phone.
+Anyone with this phone and token can then unlock your car.
 
 To start the climate automatically, for example on weekday mornings, edit `.github/workflows/car-command.yml` and remove the `#` from the two `schedule` lines. Times there are in UTC: `45 2 * * 1-5` is 08:15 IST on weekdays.
 

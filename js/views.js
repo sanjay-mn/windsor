@@ -738,6 +738,7 @@
         <div class="field"><label for="rtok">GitHub read token (optional)</label><input id="rtok" type="password" data-set="readToken" value="${esc(W.S.readToken)}" placeholder="Raises GitHub’s hourly limit" autocomplete="off"></div>
         <button class="btn primary full" data-act="test-conn">${I('refresh-cw')} Connect and refresh</button>
       </div>
+      ${live ? V.askCard() : ''}
       ${live ? `<div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('App fetched', W.fetchedAt ? W.ago(W.fetchedAt) : 'not yet')}
         ${kv('Car last answered', b.lastOkAt ? W.ago(b.lastOkAt) : 'never')}
@@ -749,22 +750,39 @@
       <div class="card"><b>How the connection works</b>
         <ol class="steps" style="margin-top:calc(10 * var(--px))">
           <li>A GitHub Actions job in your <b>windsor</b> repository signs in to MG iSMART India with your phone number and password, kept as repository secrets.</li>
-          <li>It reads the car every 10 minutes while charging or driving, every 30 minutes when parked and hourly at night.</li>
+          <li>It’s set to read the car every 10 minutes while charging or driving, every 30 minutes when parked and hourly at night, but GitHub often runs it only a few times a day. With a GitHub token, the app starts it itself whenever you need fresh data.</li>
           <li>It writes the result to a secret gist. This app and your widgets read that gist.</li>
         </ol>
         <p class="note" style="margin:calc(10 * var(--px)) 0 0">MG allows one sign-in per account, so the bridge and MG’s own app sign each other out. Step-by-step setup is in README.md in the repository.</p>
       </div>
     </div>`;
   };
+  // Ask the car for fresh data: the GitHub token that lets the app start the bridge.
+  V.askCard = function () {
+    const c = W.S.commands, has = !!c.token, repo = W.ghRepo();
+    return `<div class="card form" id="ask">
+      <div style="display:flex;align-items:center;gap:calc(10 * var(--px))">${I('refresh-cw', 'blue')}<b>Ask the car for fresh data</b>${has && repo ? '<span style="flex:1"></span><span class="badge">On</span>' : ''}</div>
+      <p class="note" style="margin:0">GitHub runs the bridge’s own timer only a few times a day. With a GitHub token, the app starts the bridge itself when you open the app with old data, swipe down or tap Refresh. The car answers in about a minute.</p>
+      <div class="field"><label for="c-tok">GitHub token</label><input id="c-tok" type="password" data-set="commands.token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off"></div>
+      <div class="field"><label for="c-repo">Repository</label><input id="c-repo" data-set="commands.repo" value="${esc(c.repo)}" placeholder="${esc(repo || 'your-name/windsor')}" autocomplete="off" autocapitalize="off">${repo && !c.repo ? `<div class="sub small">Found from this app’s address. Leave it empty to keep ${esc(repo)}.</div>` : ''}</div>
+      ${list([row({ title: 'Ask when I open the app', sub: 'Only when the car’s report is old', right: toggle('autoAsk', W.S.autoAsk, 'Ask when I open the app') })])}
+      ${has ? '' : `<div><b>Make the token (about 2 minutes)</b>
+        <ol class="steps" style="margin-top:calc(8 * var(--px))">
+          <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+          <li>Name it <b>windsor app</b> and set Expiration to 1 year.</li>
+          <li>Repository access: <b>Only select repositories</b>, then choose <b>${esc(repo ? repo.split('/')[1] : 'windsor')}</b>.</li>
+          <li>Permissions → Repository permissions → <b>Actions: Read and write</b>.</li>
+          <li>Tap <b>Generate token</b>, copy it and paste it above.</li>
+        </ol></div>`}
+      <p class="note" style="margin:0">The same token sends Remote commands, so anyone with this phone and token could unlock the car once commands are on. It’s kept only in this app.</p>
+    </div>`;
+  };
   V.commands = function () {
     const c = W.S.commands;
     return `${nav('Remote commands')}<div class="screen">
       ${list([row({ icon: 'key-round', title: 'Send commands from this app', right: toggle('commands.on', c.on, 'Commands') })])}
-      <div class="card form">
-        <div class="field"><label for="c-repo">Repository</label><input id="c-repo" data-set="commands.repo" value="${esc(c.repo)}" placeholder="your-name/windsor" autocapitalize="off"></div>
-        <div class="field"><label for="c-tok">Token with Actions: read and write on that repository only</label><input id="c-tok" type="password" data-set="commands.token" value="${esc(c.token)}" autocomplete="off"></div>
-      </div>
-      <div class="card"><b>What you can send</b><ol class="steps" style="margin-top:calc(10 * var(--px))"><li>Lock and unlock</li><li>Start and stop climate</li><li>Find my car (flash lights and sound horn)</li><li>Fresh data on demand: swipe down on any tab, or tap Refresh</li></ol>
+      ${c.token ? `<p class="note">Commands use the GitHub token in Car connection, for ${esc(W.ghRepo() || 'your repository')}.</p>` : `<div class="card" style="display:grid;gap:calc(10 * var(--px))"><b>Add the GitHub token first</b><span class="sub">Commands use the same token as “Ask the car for fresh data”.</span><button class="btn soft full" data-go="connection">Open Car connection</button></div>`}
+      <div class="card"><b>What you can send</b><ol class="steps" style="margin-top:calc(10 * var(--px))"><li>Lock and unlock</li><li>Start and stop climate</li><li>Find my car (flash lights and sound horn)</li></ol>
         <p class="note" style="margin:calc(10 * var(--px)) 0 0">Each command starts the “Car command” workflow, which signs in with your control PIN (the MG_PIN secret). It reaches the car in about a minute. Anyone with this phone and token could unlock the car, so keep the token only here.</p></div>
     </div>`;
   };

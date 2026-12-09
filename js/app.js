@@ -275,9 +275,9 @@
   };
   // Start one of the repository's workflows with the Remote commands token.
   async function ghDispatch(file, inputs) {
-    const c = W.S.commands;
+    const c = W.S.commands, repo = W.ghRepo();
+    if (!repo) throw new Error('add your repository in Car connection');
     const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token.trim(), 'Content-Type': 'application/json' };
-    const repo = c.repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
     const info = await fetch('https://api.github.com/repos/' + repo, { headers });
     if (!info.ok) throw new Error(info.status === 404 ? 'repository not found for this token' : 'GitHub answered ' + info.status);
     const ref = (await info.json()).default_branch || 'main';
@@ -302,27 +302,37 @@
     return null;
   }
 
-  // Swipe down or Refresh: with the Remote commands token, ask the car for fresh data now,
-  // instead of waiting for GitHub's schedule. Without it, just read the latest report again.
+  // Fresh data. GitHub runs the bridge's own timer only a few times a day, so with a GitHub
+  // token (Car connection) the app starts the bridge itself: when it opens with old data
+  // (auto), and on swipe-down or Refresh. Without a token it reads the latest report again.
   let asking = false;
-  const canAsk = () => !W.isSample() && W.S.commands.on && !!W.S.commands.repo && !!W.S.commands.token;
-  async function refreshNow() {
-    if (W.isSample()) { W.useSample(); quietRender(); return toast('Sample data refreshed'); }
+  const ASKED = 'windsor.lastAsk';
+  const canAsk = () => !W.isSample() && !!W.S.commands.token && !!W.ghRepo();
+  async function refreshNow(auto = false) {
+    if (W.isSample()) { if (!auto) { W.useSample(); quietRender(); toast('Sample data refreshed'); } return; }
     if (!canAsk()) {
+      if (auto) return;
       await W.refresh(); quietRender();
       if (W.feedError) return toast(W.feedError);
       const age = W.now() - (W.updated() || 0);
-      return toast(age > 600 ? `The car last reported ${W.ago(W.updated())}. To ask it right away, set up Remote commands.` : 'Updated ' + W.ago(W.updated()));
+      return toast(age > 600 ? `The car last reported ${W.ago(W.updated())}. Add a GitHub token in Account → Car connection to ask it right away.` : 'Updated ' + W.ago(W.updated()));
     }
-    if (asking) return toast('Still asking your car…');
-    const b = (W.st() || {}).bridge || {};
-    if (b.loginBlockedUntil && b.loginBlockedUntil > W.now()) return toast(`MG rejected the last sign-in, so the bridge waits until ${W.clock(b.loginBlockedUntil)}. Check the MG_PHONE and MG_PASSWORD secrets.`);
-    if (b.lastAttemptAt && W.now() - b.lastAttemptAt < 60) { await W.refresh(); quietRender(); return toast('Updated ' + W.ago(W.updated())); }
+    if (asking) return auto ? undefined : toast('Still asking your car…');
+    const st = W.st() || {}, b = st.bridge || {};
+    if (b.loginBlockedUntil && b.loginBlockedUntil > W.now()) return auto ? undefined : toast(`MG rejected the last sign-in, so the bridge waits until ${W.clock(b.loginBlockedUntil)}. Check the MG_PHONE and MG_PASSWORD secrets.`);
+    const tried = b.lastAttemptAt ? W.now() - b.lastAttemptAt : Infinity;
+    if (auto) {
+      // On opening: only when the report is old, and not more than once every 5 minutes.
+      const busy = W.isCharging() || (st.status || {}).moving;
+      const lastAsk = +localStorage.getItem(ASKED) || 0;
+      if (!W.S.autoAsk || tried < (busy ? 5 : 10) * 60 || Date.now() - lastAsk < 5 * 60000) return;
+    } else if (tried < 60) { await W.refresh(); quietRender(); return toast('Updated ' + W.ago(W.updated())); }
     asking = true; quietRender();
     try {
       const since = Date.now();
+      localStorage.setItem(ASKED, String(since));
       const ctx = await ghDispatch('car-status.yml', { force: 'true' });
-      toast('Asking your car. This takes about a minute.');
+      if (!auto) toast('Asking your car. This takes about a minute.');
       const run = await finishedRun(ctx, 'car-status.yml', since);
       await W.refresh();
       asking = false; quietRender();
@@ -330,7 +340,7 @@
       if (!run) toast('GitHub is slow to start the bridge. The app updates when the car reports.');
       else if (nb.ok === false) toast(nb.error ? 'The car didn’t answer: ' + nb.error : 'The car didn’t answer.');
       else if (run.conclusion !== 'success') toast('The bridge run failed. Look at the latest Car status run on GitHub.');
-      else toast('Updated just now');
+      else if (!auto) toast('Updated just now');
     } catch (e) {
       asking = false; quietRender();
       toast('Couldn’t ask the car: ' + e.message + '.');
@@ -344,8 +354,8 @@
     confirmSheet(`${label} ${esc(W.S.car.name)}?`, `${last}${what} It goes through your GitHub bridge, so it takes about a minute.`, label, async () => {
       if (W.isSample()) return toast('Sample data: nothing was sent to a car.');
       const c = W.S.commands;
-      if (!c.on || !c.repo || !c.token) {
-        const el = sheet(`<h2>Commands aren’t set up</h2><p>Add your repository and a token in Remote commands, and add the MG_PIN secret to the repository. The README explains each step.</p><button class="btn primary full" data-goto>Open Remote commands</button>`, true);
+      if (!c.on || !W.ghRepo() || !c.token) {
+        const el = sheet(`<h2>Commands aren’t set up</h2><p>Add a GitHub token in Car connection, turn on Remote commands, and add the MG_PIN secret to the repository. The README explains each step.</p><button class="btn primary full" data-goto>Open Remote commands</button>`, true);
         el.querySelector('[data-goto]').addEventListener('click', () => { closeSheet(); go('commands'); });
         return;
       }
@@ -537,6 +547,7 @@
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.set && t.type === 'checkbox') { setPath(t.dataset.set, t.checked); if (t.dataset.set === 'commands.on') render(); }
+    if (t.dataset.set === 'commands.token' || t.dataset.set === 'commands.repo') { if (cur === 'connection' || cur === 'commands') render(); refreshNow(true); }
     if (t.dataset.actChange === 'tyre') { UI.tyre = t.value; render(); }
     if (t.id === 'import-file' && t.files[0]) importCsv(t.files[0]);
     if (t.id === 'photo-file' && t.files[0]) usePhoto(t.files[0]);
@@ -618,11 +629,11 @@
     await W.refresh();
     quietRender();
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { applyText(); tick(); } });
+  document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { applyText(); await tick(); refreshNow(true); } });
   setInterval(() => { if (document.visibilityState === 'visible') tick(); }, 120000);
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (W.S.theme === 'system') render(); });
 
   cur = routeOk(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   V.firstHome = true;
-  Promise.all([W.refresh(), PHOTO.load()]).then(() => { lastFetch = Date.now(); render('load'); });
+  Promise.all([W.refresh(), PHOTO.load()]).then(() => { lastFetch = Date.now(); render('load'); refreshNow(true); });
 }
