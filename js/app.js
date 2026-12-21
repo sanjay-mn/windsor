@@ -392,7 +392,7 @@
     refresh: () => refreshNow(),
     'exit-preview': () => { if (W.S.gistId) { W.S.mode = 'live'; W.save(); W.feed = null; W.refresh().then(render); } else go('connection'); },
     mode: async m => { W.S.mode = m; W.save(); W.feed = null; await W.refresh(); render(); if (m === 'live' && W.feedError) toast(W.feedError); },
-    'test-conn': async () => { W.S.mode = 'live'; W.S.gistId = W.gistIdFrom(W.S.gistId); W.save(); W.feed = null; toast('Connecting…'); await W.refresh(); render(); toast(W.feedError || 'Connected. Showing your car.'); },
+    'test-conn': async () => { W.S.mode = 'live'; W.S.gistId = W.gistIdFrom(W.S.gistId); W.save(); W.feed = null; toast('Connecting…'); await W.refresh(); render(); toast(W.feedError || (W.readTokenRefused ? 'Connected. GitHub didn’t accept the read token: clear it in Car connection.' : 'Connected. Showing your car.')); },
     cmd: a => command(a),
     lock: () => command(W.car().locked === false ? 'lock' : 'unlock'),
     keyless: () => sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${W.CAR.model} ${W.CAR.variant}</span><button class="btn ghost" data-close style="min-height:calc(40 * var(--px))">Done</button></div><h2 style="font-size:calc(28 * var(--px))">Keyless start</h2><p>Your Windsor’s Bluetooth digital key works in MG’s own app. A web app can’t act as a car key, so use MG’s app, or your key fob, to start the car.</p><div style="padding:calc(10 * var(--px)) calc(30 * var(--px))">${V.car()}</div>`),

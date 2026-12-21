@@ -271,11 +271,22 @@
   W.fetchLive = async function () {
     const id = W.gistIdFrom(W.S.gistId);
     if (!id) throw new Error('Add your gist ID in Account → Car connection.');
-    const headers = { Accept: 'application/vnd.github+json' };
-    if (W.S.readToken) headers.Authorization = 'Bearer ' + W.S.readToken.trim();
-    const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(id), { headers, cache: 'no-store' });
+    const url = 'https://api.github.com/gists/' + encodeURIComponent(id);
+    const get = withToken => fetch(url, { cache: 'no-store', headers: withToken
+      ? { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + W.S.readToken.trim() }
+      : { Accept: 'application/vnd.github+json' } });
+    let res = await get(!!W.S.readToken.trim());
+    W.readTokenRefused = false;
+    // The gist can be read without a token. If GitHub turns the optional read token down,
+    // read without it, and say so in Car connection.
+    if (W.S.readToken.trim() && (res.status === 401 || res.status === 403)) {
+      const plain = await get(false);
+      if (plain.ok) { res = plain; W.readTokenRefused = true; }
+    }
     if (res.status === 404) throw new Error('No gist with that ID. Check the ID in Car connection.');
-    if (res.status === 403 || res.status === 429) throw new Error('GitHub is limiting requests. Add a read token in Car connection, or wait a few minutes.');
+    W.rateLimited = res.status === 403 || res.status === 429;
+    if (W.rateLimited) throw new Error('GitHub is limiting requests. Wait a few minutes, or add a read token in Car connection.');
+    if (res.status === 401) throw new Error('GitHub didn’t accept the read token. Clear it in Car connection.');
     if (!res.ok) throw new Error('GitHub answered ' + res.status + '.');
     const g = await res.json();
     const file = async name => {
