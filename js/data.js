@@ -18,7 +18,7 @@
   const KEY = 'windsor.v1', FEEDKEY = 'windsor.feed.v1';
   const DEFAULTS = {
     v: 2, mode: 'sample', gistId: '', readToken: '',
-    car: { name: 'My Windsor', colour: 'turquoise', photo: true, flip: false },
+    car: { name: 'My Windsor', colour: 'turquoise', photo: true, flip: false, topTurn: false },
     units: { pressure: 'psi', temp: 'C', distance: 'km', clock: '12' },
     theme: 'halo', haloLook: true, text: 'phone',
     price: 8, budget: null, homeKw: 7.4,

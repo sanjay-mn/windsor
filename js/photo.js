@@ -1,7 +1,10 @@
-/* The owner's own photo of the car: cut out a plain background, keep it on this phone. */
+/* The owner's own pictures of the car, kept only on this phone (IndexedDB):
+   - hero: the car for Home and the other screens. A cut-out (or a plain background we
+     can cut out) shows as a floating car; a photo with scenery shows as a picture card.
+   - top: the car seen from above, for the Vehicle screen. */
 (function () {
-  const P = (window.PHOTO = { url: null });
-  const DB = 'windsor', STORE = 'files', KEYNAME = 'car-photo';
+  const P = (window.PHOTO = { url: null, top: null, scene: false });
+  const DB = 'windsor', STORE = 'files', KEYS = { hero: 'car-photo', top: 'car-top' };
 
   function db() {
     return new Promise((res, rej) => {
@@ -19,13 +22,20 @@
       t.onerror = () => rej(t.error);
     });
   }
-  function setBlob(blob) {
-    if (P.url) URL.revokeObjectURL(P.url);
-    P.url = blob ? URL.createObjectURL(blob) : null;
+  function setBlob(slot, blob) {
+    const k = slot === 'top' ? 'top' : 'url';
+    if (P[k]) URL.revokeObjectURL(P[k]);
+    P[k] = blob ? URL.createObjectURL(blob) : null;
+    // A cut-out is saved as PNG; a photo that kept its background is saved as JPEG.
+    if (slot === 'hero') P.scene = !!blob && blob.type !== 'image/png';
   }
-  P.load = async () => { try { setBlob(await tx('readonly', s => s.get(KEYNAME)) || null); } catch (e) { setBlob(null); } };
-  P.save = async blob => { await tx('readwrite', s => s.put(blob, KEYNAME)); setBlob(blob); };
-  P.clear = async () => { try { await tx('readwrite', s => s.delete(KEYNAME)); } catch (e) {} setBlob(null); };
+  P.load = async () => {
+    for (const slot of Object.keys(KEYS)) {
+      try { setBlob(slot, await tx('readonly', s => s.get(KEYS[slot])) || null); } catch (e) { setBlob(slot, null); }
+    }
+  };
+  P.save = async (blob, slot = 'hero') => { await tx('readwrite', s => s.put(blob, KEYS[slot])); setBlob(slot, blob); };
+  P.clear = async (slot = 'hero') => { try { await tx('readwrite', s => s.delete(KEYS[slot])); } catch (e) {} setBlob(slot, null); };
 
   /* Remove a plain, light background (a studio or showroom shot) and crop to the car.
      Returns { blob, cut } where cut says whether the background was removed. */

@@ -168,6 +168,16 @@
     </svg>`;
   };
 
+  /* The open doors, boot or bonnet alone, in the top view's frame (200 x 420, front at
+     the top), to lay over the owner's own top-view photo. */
+  A.carTopOpen = function (open) {
+    open = open || {};
+    const o = (k, d) => open[k] ? `<path d="${d}" fill="none" stroke="#f5a03a" stroke-width="5" stroke-linecap="round"/>` : '';
+    return `<svg class="top-open" viewBox="0 0 200 420" preserveAspectRatio="none" aria-hidden="true">
+      ${o('passenger', 'M10 152 L10 234')}${o('driver', 'M190 152 L190 234')}${o('rearLeft', 'M10 238 L10 328')}${o('rearRight', 'M190 238 L190 328')}
+      ${o('boot', 'M44 404 C80 412 120 412 156 404')}${o('bonnet', 'M34 72 C64 62 136 62 166 72')}</svg>`;
+  };
+
   /* Icons not in the Lucide set. */
   A.icons = {
     tyre: '<path d="M7 4c-1.8 2.2-2.6 5-2.6 8s.8 5.8 2.6 8"/><path d="M17 4c1.8 2.2 2.6 5 2.6 8s-.8 5.8-2.6 8"/><path d="M7 20h10"/><path d="M9 18v2M11 18v2M13 18v2M15 18v2"/>',

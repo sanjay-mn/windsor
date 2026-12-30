@@ -26,10 +26,15 @@
   V.car = function (o = {}) {
     const st = W.car(), charging = o.status && W.isCharging(), moving = o.status && !!st.moving;
     if (PHOTO.url && W.S.car.photo) {
-      return `<span class="photo${o.main ? ' vtcar' : ''}${o.arrive ? ' arrive' : ''}${charging ? ' charging' : ''}${W.S.car.flip ? ' flip' : ''}"${o.w ? ` style="width:${o.w}px"` : ''}><img src="${PHOTO.url}" alt="${esc(W.S.car.name)}" decoding="async"></span>`;
+      return `<span class="photo${PHOTO.scene ? ' scene' : ''}${o.main ? ' vtcar' : ''}${o.arrive ? ' arrive' : ''}${charging ? ' charging' : ''}${W.S.car.flip ? ' flip' : ''}"${o.w ? ` style="width:${o.w}px"` : ''}><img src="${PHOTO.url}" alt="${esc(W.S.car.name)}" decoding="async"></span>`;
     }
     const svg = ART.carSide(W.paint(), { cls: [o.main && 'vtcar', o.arrive && 'arrive'].filter(Boolean).join(' '), charging, moving, label: esc(W.S.car.name) });
     return o.w ? svg.replace('<svg ', `<svg style="width:${o.w}px" `) : svg;
+  };
+  // The car from above: the owner's top-view photo when there is one, else the drawing.
+  V.top = function (open) {
+    if (PHOTO.top) return `<span class="topphoto${W.S.car.topTurn ? ' turn' : ''}"><img src="${PHOTO.top}" alt="${esc(W.S.car.name)} from above" decoding="async">${ART.carTopOpen(open)}</span>`;
+    return ART.carTop(W.paint(), open);
   };
   const cnt = (k, v, text) => v == null || isNaN(v) ? (text ?? '—') : `<span data-count="${Math.round(v)}" data-k="${k}">${text ?? Math.round(v)}</span>`;
   V.cnt = cnt;
@@ -330,7 +335,7 @@
     return `${nav('Vehicle', { noBack: true })}<div class="screen">
       <div class="seg"><button class="on">Status</button><button data-go="ownership">Ownership folder</button></div>
       <div class="obs"><b>${W.CAR.model} ${W.CAR.variant}</b><span class="sub">Observed · ${W.ago(W.updated())}</span></div>
-      <div class="topview${UI.cat === 'tyres' ? ' tyres' : ''}"><div class="side">${left}</div><div>${ART.carTop(W.paint(), open)}</div><div class="side">${right}</div></div>
+      <div class="topview${UI.cat === 'tyres' ? ' tyres' : ''}"><div class="side">${left}</div><div>${V.top(open)}</div><div class="side">${right}</div></div>
       <div class="cats">${cats.map(([k, ic, l]) => `<button class="${UI.cat === k ? 'on' : ''}" ${k === 'interior' ? 'data-go="interior"' : `data-act="cat" data-arg="${k}"`}>${I(ic)}${l}</button>`).join('')}</div>
       ${section}
       <div class="h2">More about the car</div>
@@ -668,7 +673,7 @@
         row({ icon: 'gauge', title: 'Readings & alerts', go: 'checks' }),
         row({ icon: 'car-front', title: 'Vehicle & equipment', go: 'equipment' }),
       ]],
-      ['Car connection', [
+      ['Connection', [
         row({ icon: 'link', title: 'Car connection', val: W.isSample() ? 'Sample' : 'Live', go: 'connection' }),
         row({ icon: 'key-round', title: 'Remote commands', val: W.S.commands.on ? 'On' : 'Off', go: 'commands' }),
       ]],
@@ -702,15 +707,26 @@
     return `${nav('Appearance')}<div class="screen">
       <div class="carbox">${V.car({ main: true })}</div>
       <div class="card form">
-        <div class="field"><label>Picture of your car</label>
+        <div class="field"><label>Home picture</label>
           <div class="seg"><button class="${!(has && c.photo) ? 'on' : ''}" data-act="photo-use" data-arg="0">Drawing</button><button class="${has && c.photo ? 'on' : ''}" data-act="photo-use" data-arg="1">Your photo</button></div>
         </div>
         <div class="btnrow">
-          <button class="btn soft" data-act="photo-pick">${I('image-plus')} ${has ? 'Change' : 'Choose photo'}</button>
+          <button class="btn soft" data-act="photo-pick" data-arg="hero">${I('image-plus')} ${has ? 'Change' : 'Choose photo'}</button>
           ${has ? `<button class="btn ghost" data-act="photo-flip">${I('flip-horizontal-2')} Flip</button>` : ''}
         </div>
+        ${has ? `<button class="linkrow" style="display:inline-flex;min-height:calc(32 * var(--px));color:var(--warn)" data-act="photo-remove" data-arg="hero">Remove Home picture</button>` : ''}
+      </div>
+      <div class="card form">
+        <div class="field"><label>Top view (Vehicle screen)</label>
+          <div class="toppick">${PHOTO.top ? `<span class="topphoto${c.topTurn ? ' turn' : ''}"><img src="${PHOTO.top}" alt=""></span>` : ART.carTop(W.paint(), {})}<span class="sub small">${PHOTO.top ? 'Your top-view photo. The front of the car should be at the top.' : 'The drawing, until you add a photo of the car from above, front at the top.'}</span></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn soft" data-act="photo-pick" data-arg="top">${I('image-plus')} ${PHOTO.top ? 'Change' : 'Choose photo'}</button>
+          ${PHOTO.top ? `<button class="btn ghost" data-act="top-turn">${I('rotate-ccw')} Turn around</button>` : ''}
+        </div>
+        ${PHOTO.top ? `<button class="linkrow" style="display:inline-flex;min-height:calc(32 * var(--px));color:var(--warn)" data-act="photo-remove" data-arg="top">Remove top view</button>` : ''}
         <input type="file" id="photo-file" accept="image/*" hidden>
-        <p class="note" style="margin:0">A photo on a plain light background, or a cut-out PNG, works best: the background is removed for you. The photo stays on this phone and is never uploaded.${has ? ` <button class="linkrow" style="display:inline-flex;min-height:calc(32 * var(--px));font-size:inherit;color:var(--warn)" data-act="photo-remove">Remove photo</button>` : ''}</p>
+        <p class="note" style="margin:0">Photos stay on this phone and are never uploaded. A cut-out, or a car on a plain light background, shows as a floating car. A photo with scenery, such as a road or a studio, shows as a picture card.</p>
       </div>
       <div class="card form">
         <div class="field"><label for="car-name">Car name</label><input id="car-name" data-set="car.name" value="${esc(c.name)}" maxlength="24"></div>

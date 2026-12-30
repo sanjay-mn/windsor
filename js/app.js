@@ -508,13 +508,14 @@
     colour: id => transition('fade', () => { W.S.car.colour = id; W.save(); render(); }),
     theme: t => { if (t !== W.S.theme) transition('theme', () => { W.S.theme = t; W.save(); render(); }); },
     text: t => { if (t !== W.S.text) transition('fade', () => { W.S.text = t; W.save(); render(); }); },
-    'photo-pick': () => document.getElementById('photo-file')?.click(),
+    'photo-pick': slot => { pickSlot = slot === 'top' ? 'top' : 'hero'; document.getElementById('photo-file')?.click(); },
     'photo-use': v => {
-      if (v === '1' && !PHOTO.url) return document.getElementById('photo-file')?.click();
+      if (v === '1' && !PHOTO.url) { pickSlot = 'hero'; return document.getElementById('photo-file')?.click(); }
       transition('fade', () => { W.S.car.photo = v === '1'; W.save(); render(); });
     },
     'photo-flip': () => transition('fade', () => { W.S.car.flip = !W.S.car.flip; W.save(); render(); }),
-    'photo-remove': () => confirmSheet('Remove your photo?', 'The app goes back to the drawing of your car.', 'Remove', async () => { await PHOTO.clear(); transition('fade', () => render()); }),
+    'photo-remove': slot => confirmSheet(slot === 'top' ? 'Remove the top view?' : 'Remove your Home picture?', 'The app goes back to its drawing of your car.', 'Remove', async () => { await PHOTO.clear(slot === 'top' ? 'top' : 'hero'); transition('fade', () => render()); }),
+    'top-turn': () => transition('fade', () => { W.S.car.topTurn = !W.S.car.topTurn; W.save(); render(); }),
     unit: kv => { const [k, v] = kv.split(':'); W.S.units[k] = v; W.save(); render(); },
     copy: t => copyText(t),
     'trip-swap': () => { const T = UI.trip; [T.from, T.to] = [T.to, T.from]; render(); },
@@ -661,17 +662,19 @@
     if (t.dataset.set === 'commands.token' || t.dataset.set === 'commands.repo') { if (cur === 'connection' || cur === 'commands') render(); refreshNow(true); }
     if (t.dataset.actChange === 'tyre') { UI.tyre = t.value; render(); }
     if (t.id === 'import-file' && t.files[0]) importCsv(t.files[0]);
-    if (t.id === 'photo-file' && t.files[0]) usePhoto(t.files[0]);
+    if (t.id === 'photo-file' && t.files[0]) { usePhoto(t.files[0], pickSlot); t.value = ''; }
     if (t.dataset.set === 'car.name') render();
   });
 
-  async function usePhoto(file) {
+  let pickSlot = 'hero';
+  async function usePhoto(file, slot = 'hero') {
     toast('Preparing your photo…');
     try {
       const r = await PHOTO.process(file);
-      await PHOTO.save(r.blob);
-      transition('fade', () => { W.S.car.photo = true; W.save(); render(); });
-      toast(r.cut ? 'Photo added' : 'Photo added. Its background isn’t plain, so it was kept.');
+      await PHOTO.save(r.blob, slot);
+      transition('fade', () => { if (slot === 'hero') W.S.car.photo = true; W.save(); render(); });
+      const what = slot === 'top' ? 'Top view' : 'Home picture';
+      toast(r.cut ? `${what} added` : `${what} added. It keeps its background, so it shows as a picture card.`);
     } catch (e) { toast('Couldn’t use that photo: ' + e.message); }
   }
 
