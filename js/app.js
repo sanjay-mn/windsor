@@ -702,6 +702,11 @@
   ptr.setAttribute('aria-hidden', 'true');
   ptr.innerHTML = V.I('refresh-cw');
   document.body.appendChild(ptr);
+
+  // One file picker for every "Choose photo" button, wherever it is.
+  const photoInput = document.createElement('input');
+  Object.assign(photoInput, { type: 'file', id: 'photo-file', accept: 'image/*', hidden: true });
+  document.body.appendChild(photoInput);
   let pull = null;
   addEventListener('touchstart', e => {
     if (scrollY > 0 || e.touches.length > 1 || !TABS.includes(cur) || document.querySelector('.scrim') || ptr.classList.contains('busy')) return;

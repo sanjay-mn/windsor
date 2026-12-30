@@ -336,6 +336,7 @@
       <div class="seg"><button class="on">Status</button><button data-go="ownership">Ownership folder</button></div>
       <div class="obs"><b>${W.CAR.model} ${W.CAR.variant}</b><span class="sub">Observed · ${W.ago(W.updated())}</span></div>
       <div class="topview${UI.cat === 'tyres' ? ' tyres' : ''}"><div class="side">${left}</div><div>${V.top(open)}</div><div class="side">${right}</div></div>
+      ${PHOTO.top ? '' : `<button class="pill usephoto" data-act="photo-pick" data-arg="top">${I('image-plus', 'sm')} Use your photo of the car from above</button>`}
       <div class="cats">${cats.map(([k, ic, l]) => `<button class="${UI.cat === k ? 'on' : ''}" ${k === 'interior' ? 'data-go="interior"' : `data-act="cat" data-arg="${k}"`}>${I(ic)}${l}</button>`).join('')}</div>
       ${section}
       <div class="h2">More about the car</div>
@@ -725,7 +726,6 @@
           ${PHOTO.top ? `<button class="btn ghost" data-act="top-turn">${I('rotate-ccw')} Turn around</button>` : ''}
         </div>
         ${PHOTO.top ? `<button class="linkrow" style="display:inline-flex;min-height:calc(32 * var(--px));color:var(--warn)" data-act="photo-remove" data-arg="top">Remove top view</button>` : ''}
-        <input type="file" id="photo-file" accept="image/*" hidden>
         <p class="note" style="margin:0">Photos stay on this phone and are never uploaded. A cut-out, or a car on a plain light background, shows as a floating car. A photo with scenery, such as a road or a studio, shows as a picture card.</p>
       </div>
       <div class="card form">
