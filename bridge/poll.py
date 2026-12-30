@@ -312,16 +312,20 @@ def update_history(prev: dict, new: dict, history: dict, now: int) -> None:
     t = car.get("at") or now
     soc = car.get("soc")
 
-    # Trips: the odometer went up since the last good poll.
+    # Trips: the odometer went up since the last good poll. The drive happened somewhere
+    # between that poll ("start") and this one ("seen"). When the car's last GPS fix is
+    # from inside that window, it's when the car stopped, so it's the better end time.
     odo, podo = car.get("odometerKm"), pcar.get("odometerKm")
     if odo is not None and podo is not None and odo > podo:
         trips = history.setdefault("trips", [])
         start = pcar.get("at") or t
+        fix_at = (new.get("location") or {}).get("at")
+        end = fix_at if fix_at and start < fix_at < t - 120 else t
         last = trips[-1] if trips else None
-        if last and start - last["end"] <= 45 * 60 and last.get("open"):
-            last.update(end=t, km=round(last["km"] + odo - podo, 1), toSoc=soc)
+        if last and start - last.get("seen", last["end"]) <= 45 * 60 and last.get("open"):
+            last.update(end=end, seen=t, km=round(last["km"] + odo - podo, 1), toSoc=soc)
         else:
-            trips.append({"start": start, "end": t, "km": round(odo - podo, 1),
+            trips.append({"start": start, "end": end, "seen": t, "km": round(odo - podo, 1),
                           "fromSoc": pcar.get("soc"), "toSoc": soc, "open": True})
     elif history.get("trips"):
         history["trips"][-1].pop("open", None)
@@ -347,7 +351,12 @@ def update_history(prev: dict, new: dict, history: dict, now: int) -> None:
     elif open_ch:
         open_ch.pop("open", None)
         end_soc = (ch or {}).get("soc") or soc or open_ch.get("toSoc")
-        open_ch.update(end=(ch or {}).get("at") or t, toSoc=end_soc)
+        # It stopped between the last poll that saw it charging and this one. The car's own
+        # finish estimate from that poll is the best guess when it falls in between.
+        seen = (ch or {}).get("at") or t
+        finish, last_charging = pch.get("finishAt"), pch.get("at") or open_ch.get("start")
+        end = finish if finish and last_charging and last_charging < finish < seen else seen
+        open_ch.update(end=end, seen=seen, toSoc=end_soc)
         if open_ch.get("kwh") is None and open_ch.get("fromSoc") is not None and end_soc is not None:
             open_ch["kwh"] = round(max(0, end_soc - open_ch["fromSoc"]) / 100 * BATTERY_KWH, 2)
         open_ch.pop("startEnergy", None)

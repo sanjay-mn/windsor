@@ -91,6 +91,28 @@ class BridgeTests(unittest.TestCase):
         poll.update_history(d, e, history, 20000)
         self.assertEqual(len(history["trips"]), 2)
 
+    def test_trip_end_from_gps_fix(self):
+        history = {}
+        a = snapshot(status(t=1000, odo=100))
+        b = snapshot(status(t=30000, odo=121, g=gps(t=9000)))       # parked at 9000, seen at 30000
+        poll.update_history(a, b, history, 30000)
+        trip = history["trips"][0]
+        self.assertEqual((trip["start"], trip["end"], trip["seen"]), (1000, 9000, 30000))
+        c = snapshot(status(t=40000, odo=130, g=gps(t=40000)))      # fix taken at the poll: no better time
+        poll.update_history(b, c, history, 40000)
+        self.assertEqual(history["trips"][-1]["end"], 40000)
+
+    def test_charge_end_from_finish_estimate(self):
+        history = {}
+        p0 = snapshot(status(t=1000, soc=30))
+        p1 = snapshot(status(t=1600, soc=35, charge=charge(t=1600, soc=35, remaining=120)))  # finish ~ 8800
+        poll.update_history(p0, p1, history, 1600)
+        p2 = snapshot(status(t=40000, soc=100, charge=charge(t=40000, soc=100, charging=False)))
+        poll.update_history(p1, p2, history, 40000)
+        done = history["charges"][0]
+        self.assertEqual(done["end"], p1["charge"]["finishAt"])
+        self.assertEqual(done["seen"], 40000)
+
     def test_daily_tyre_ranges(self):
         history = {}
         a, b = snapshot(status(t=0)), snapshot(status(t=600))

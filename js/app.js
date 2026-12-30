@@ -459,7 +459,10 @@
       if (kind === 'charge') return actions['charge-edit'](key);
       if (kind === 'trip') {
         const t = (W.hist().trips || []).find(x => String(x.start) === key); if (!t) return;
-        const el = sheet(`<h2>Distance driven · ${W.km(t.km, 1)}</h2><p>${W.dayLabel(t.start)}, ${W.clock(t.start)} – ${W.clock(t.end)}${t.fromSoc != null ? ` · battery ${t.fromSoc}% → ${t.toSoc}%` : ''}</p><p class="tiny">Times come from when the bridge read the car, so they’re approximate.</p><button class="btn soft full" data-biz>${V.I('briefcase')} Log as a business trip</button><button class="btn ghost full" data-close>Close</button>`);
+        const tt = W.tripTime(t);
+        const when = tt.stopped ? `${W.dayLabel(t.end)}: parked at ${W.clock(t.end)}, set off after ${W.dayKey(t.start) === W.dayKey(t.end) ? '' : W.dayLabel(t.start) + ' '}${W.clock(t.start)}`
+          : tt.known ? `${W.dayLabel(t.start)}, ${W.clock(t.start)} – ${W.clock(t.end)}` : `Between ${W.between(t.start, t.end)}`;
+        const el = sheet(`<h2>Distance driven · ${W.km(t.km, 1)}</h2><p>${when}${t.fromSoc != null ? ` · battery ${t.fromSoc}% → ${t.toSoc}%` : ''}</p><p class="tiny">${tt.known && !tt.stopped ? 'From two readings of the car a few minutes apart.' : 'The bridge reads the car from time to time, and this drive happened between two readings. The more often the car is read (opening the app, or the widget’s Ask the car option), the closer the times get.'}</p><button class="btn soft full" data-biz>${V.I('briefcase')} Log as a business trip</button><button class="btn ghost full" data-close>Close</button>`);
         el.querySelector('[data-biz]').addEventListener('click', () => actions['biz-add']({ date: W.dayKey(t.start), km: t.km }));
         return;
       }

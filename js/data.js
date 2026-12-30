@@ -91,6 +91,20 @@
     const h = Math.floor(s / 60), m = s % 60;
     return h ? `${h} h${m ? ' ' + m + ' min' : ''}` : `${m} min`;
   };
+  // "3:38 PM and 7:40 PM", or "Mon 3:38 PM and Tue 2:16 AM" across days.
+  W.between = (a, b) => {
+    const wd = t => new Date(t * 1000).toLocaleDateString('en-IN', { weekday: 'short' }) + ' ';
+    const same = W.dayKey(a) === W.dayKey(b);
+    return `${same ? '' : wd(a)}${W.clock(a)} and ${same ? '' : wd(b)}${W.clock(b)}`;
+  };
+  // A trip's time is known when two readings were close together, or when the car's GPS
+  // fix says when it stopped. Otherwise only the window between two readings is known.
+  W.tripTime = t => {
+    const seen = t.seen || t.end;
+    if (t.end - t.start <= 45 * 60) return { known: true, at: t.end };
+    if (seen - t.end > 120) return { known: true, at: t.end, stopped: true };
+    return { known: false, at: t.end };
+  };
   W.dayKey = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   W.dayLabel = t => {
     const k = W.dayKey(t), today = W.dayKey(now()), yest = W.dayKey(now() - 86400);
@@ -414,10 +428,15 @@
 
   W.activity = function () {
     const h = W.hist(), items = [];
-    for (const t of h.trips || []) items.push({ kind: 'trip', t: t.end || t.start, data: t, title: 'Distance driven', detail: W.km(t.km, 1) });
+    for (const t of h.trips || []) {
+      const tt = W.tripTime(t);
+      items.push({ kind: 'trip', t: t.end || t.start, data: t, title: 'Distance driven',
+        detail: tt.known ? W.km(t.km, 1) : `${W.km(t.km, 1)} · between ${W.between(t.start, t.end)}`, time: tt.known ? null : '' });
+    }
+    // Charges are listed by when they started: the car reports that time itself.
     for (const c of W.allCharges()) {
       const live = c.open && W.isCharging();
-      items.push({ kind: 'charge', t: c.end || c.start, data: c, title: live ? 'Charging now' : W.chargePlace(c), detail: `${c.fromSoc ?? '?'}% → ${c.toSoc ?? '?'}%` });
+      items.push({ kind: 'charge', t: c.start || c.end, data: c, title: live ? 'Charging now' : W.chargePlace(c), detail: `${c.fromSoc ?? '?'}% → ${c.toSoc ?? '?'}%` });
     }
     for (const e of h.events || []) if (e.type !== 'charge') items.push({ kind: 'alert', t: e.t, data: e, title: e.text, detail: 'Alert' });
     return items.sort((a, b) => b.t - a.t);

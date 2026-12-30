@@ -628,7 +628,7 @@
       groups[groups.length - 1].items.push(it);
     }
     const icon = { trip: 'arrow-right', charge: 'zap', alert: 'bell' };
-    const rows = g => g.items.map(i => `<button class="row" data-act="activity-item" data-arg="${i.kind}:${i.data.id || i.data.start || i.t}"><span class="ib" style="width:calc(40 * var(--px));height:calc(40 * var(--px));border-radius:50%">${I(icon[i.kind], 'sm')}</span><span class="t"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></span><span class="val">${W.clock(i.t)}</span></button>`).join('');
+    const rows = g => g.items.map(i => `<button class="row" data-act="activity-item" data-arg="${i.kind}:${i.data.id || i.data.start || i.t}"><span class="ib" style="width:calc(40 * var(--px));height:calc(40 * var(--px));border-radius:50%">${I(icon[i.kind], 'sm')}</span><span class="t"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></span><span class="val">${i.time ?? W.clock(i.t)}</span></button>`).join('');
     const head = `<header class="nav" style="grid-template-columns:1fr auto auto;gap:calc(10 * var(--px))"><h1 style="grid-column:1;text-align:left;font-size:calc(20 * var(--px))">${UI.showSearch ? 'Activity' : ''}</h1><button class="back" data-act="search-toggle" aria-label="Search">${I('search')}</button><button class="pill" data-act="export-activity" style="min-height:calc(48 * var(--px))">${I('share', 'sm')} Export</button></header>`;
     return `${head}<div class="screen">
       ${UI.showSearch ? `<div class="search">${I('search', 'faint')}<input id="act-search" data-act-input="search" placeholder="Search activity" value="${esc(UI.search)}" autocomplete="off"></div>` : '<div class="big-title" style="margin-top:0">Activity</div>'}
