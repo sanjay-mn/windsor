@@ -105,32 +105,66 @@
   };
 
   /* Top-down view, front at the top. Right-hand drive: driver on the right. */
+  /* The car from above, front at the top. The panoramic glass roof shows the cabin:
+     dashboard with the steering wheel on the right (India), two front seats and the
+     rear bench. Open doors, boot or bonnet are traced in orange. */
   A.carTop = function (paint, open) {
     open = open || {};
     const id = ++uid;
-    const hi = mix(paint, 0.34), lo = mix(paint, -0.36);
+    const hi = mix(paint, 0.38), mid = mix(paint, 0.08), lo = mix(paint, -0.42);
     const o = (k, d) => open[k] ? `<path class="open" d="${d}" fill="none" stroke="#f5a03a" stroke-width="5" stroke-linecap="round"/>` : '';
+    const seat = (x, y, w, h) => `<g>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.28}" fill="url(#ts${id})"/>
+        <rect x="${x + w * 0.14}" y="${y + h * 0.2}" width="${w * 0.72}" height="${h * 0.58}" rx="${w * 0.2}" fill="#000" opacity=".1"/>
+        <rect x="${x + w * 0.22}" y="${y - h * 0.2}" width="${w * 0.56}" height="${h * 0.26}" rx="${w * 0.13}" fill="url(#ts${id})"/>
+      </g>`;
     return `<svg class="car-top" viewBox="0 0 200 420" role="img" aria-label="Car seen from above">
       <defs>
-        <linearGradient id="tb${id}" x1="0" x2="1"><stop offset="0" stop-color="${lo}"/><stop offset=".22" stop-color="${hi}"/><stop offset=".78" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
-        <linearGradient id="tg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a5a"/><stop offset="1" stop-color="#0f1318"/></linearGradient>
+        <linearGradient id="tb${id}" x1="0" x2="1"><stop offset="0" stop-color="${lo}"/><stop offset=".16" stop-color="${mid}"/><stop offset=".42" stop-color="${hi}"/><stop offset=".58" stop-color="${hi}"/><stop offset=".84" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
+        <linearGradient id="tn${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="tg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20303b" stop-opacity=".92"/><stop offset="1" stop-color="#0b1117" stop-opacity=".96"/></linearGradient>
+        <linearGradient id="tr${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd8ff" stop-opacity=".2"/><stop offset=".5" stop-color="#9fd8ff" stop-opacity=".04"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".12"/></linearGradient>
+        <linearGradient id="ts${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcc3aa"/><stop offset="1" stop-color="#a1856f"/></linearGradient>
+        <radialGradient id="tsh${id}" cx=".5" cy=".5" r=".5"><stop offset=".7" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
       </defs>
-      <ellipse cx="100" cy="214" rx="98" ry="204" fill="#000" opacity=".35"/>
-      <path d="M2 110 C2 104 8 102 22 104 L24 118 C12 120 4 118 2 110 Z M198 110 C198 104 192 102 178 104 L176 118 C188 120 196 118 198 110 Z" fill="#14171b"/>
-      <path d="M100 10 C142 10 168 18 175 42 L181 116 C183 200 183 300 180 380 C178 402 152 410 100 410 C48 410 22 402 20 380 C17 300 17 200 19 116 L25 42 C32 18 58 10 100 10 Z" fill="url(#tb${id})"/>
-      <path d="M36 24 C72 15 128 15 164 24" stroke="#f1f8ff" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M56 40 C80 36 120 36 144 40 M60 60 C84 57 116 57 140 60" stroke="#fff" stroke-opacity=".12" stroke-width="1.5" fill="none"/>
-      <path d="M36 102 C68 90 132 90 164 102 L158 150 C122 143 78 143 42 150 Z" fill="url(#tg${id})"/>
-      <path d="M40 150 C78 144 122 144 160 150 L160 346 C122 340 78 340 40 346 Z" fill="#0f1216"/>
-      <rect x="48" y="158" width="104" height="176" rx="16" fill="url(#tg${id})"/>
-      <path d="M60 170 L100 170 L62 300 Z" fill="#fff" opacity=".07"/>
-      <path d="M46 350 C80 343 120 343 154 350 L150 374 C118 380 82 380 50 374 Z" fill="url(#tg${id})"/>
-      <path d="M22 150 L28 150 L28 334 L22 334 Z M172 150 L178 150 L178 334 L172 334 Z" fill="#0f1216"/>
-      <path d="M19 238 H31 M169 238 H181" stroke="#000" stroke-opacity=".45" stroke-width="2"/>
-      <path d="M44 402 C80 408 120 408 156 402" stroke="#e2303b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      ${o('passenger', 'M19 152 L19 234')}${o('driver', 'M181 152 L181 234')}
-      ${o('rearLeft', 'M19 242 L19 330')}${o('rearRight', 'M181 242 L181 330')}
-      ${o('boot', 'M50 394 C84 400 116 400 150 394')}${o('bonnet', 'M40 88 C70 80 130 80 160 88')}
+      <ellipse cx="100" cy="212" rx="104" ry="214" fill="url(#tsh${id})"/>
+      <!-- wheels -->
+      <rect x="11" y="66" width="18" height="58" rx="7" fill="#0b0d10"/><rect x="171" y="66" width="18" height="58" rx="7" fill="#0b0d10"/>
+      <rect x="11" y="300" width="18" height="58" rx="7" fill="#0b0d10"/><rect x="171" y="300" width="18" height="58" rx="7" fill="#0b0d10"/>
+      <!-- mirrors -->
+      <path d="M24 128 C14 126 6 130 5 137 C5 143 12 145 24 143 Z M176 128 C186 126 194 130 195 137 C195 143 188 145 176 143 Z" fill="${lo}"/>
+      <!-- body -->
+      <path d="M100 8 C146 8 170 16 177 40 C182 62 184 96 185 140 C186 220 186 300 183 372 C182 400 160 412 100 412 C40 412 18 400 17 372 C14 300 14 220 15 140 C16 96 18 62 23 40 C30 16 54 8 100 8 Z" fill="url(#tb${id})"/>
+      <path d="M100 8 C146 8 170 16 177 40 C179 50 180 60 181 70 C150 60 50 60 19 70 C20 60 21 50 23 40 C30 16 54 8 100 8 Z" fill="url(#tn${id})"/>
+      <!-- front light bar -->
+      <path d="M34 22 C70 13 130 13 166 22" stroke="#e9fbff" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M34 22 C70 13 130 13 166 22" stroke="#9ff3ea" stroke-width="7" stroke-opacity=".25" fill="none" stroke-linecap="round"/>
+      <!-- windscreen -->
+      <path d="M34 98 C64 82 136 82 166 98 L160 132 C122 124 78 124 40 132 Z" fill="url(#tg${id})"/>
+      <!-- cabin under the glass roof -->
+      <path d="M38 132 C76 125 124 125 162 132 L163 340 C124 334 76 334 37 340 Z" fill="#171a1f"/>
+      <path d="M42 134 C78 128 122 128 158 134 L158 150 C122 145 78 145 42 150 Z" fill="#2a2e35"/>
+      <circle cx="128" cy="150" r="11" fill="none" stroke="#3b414a" stroke-width="3.5"/><circle cx="128" cy="150" r="3" fill="#3b414a"/>
+      <rect x="92" y="148" width="16" height="64" rx="5" fill="#23272d"/>
+      ${seat(48, 170, 42, 50)}${seat(110, 170, 42, 50)}
+      <rect x="44" y="262" width="112" height="52" rx="13" fill="url(#ts${id})"/>
+      <path d="M81 266 V310 M119 266 V310" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+      <rect x="52" y="252" width="22" height="12" rx="5" fill="url(#ts${id})"/><rect x="89" y="252" width="22" height="12" rx="5" fill="url(#ts${id})"/><rect x="126" y="252" width="22" height="12" rx="5" fill="url(#ts${id})"/>
+      <!-- tinted glass over the cabin, with a reflection -->
+      <path d="M38 132 C76 125 124 125 162 132 L163 340 C124 334 76 334 37 340 Z" fill="#0c1620" opacity=".2"/>
+      <path d="M38 132 C76 125 124 125 162 132 L163 340 C124 334 76 334 37 340 Z" fill="url(#tr${id})"/>
+      <path d="M52 140 L84 136 L56 250 Z" fill="#fff" opacity=".06"/>
+      <!-- pillars and roof edges -->
+      <path d="M37 132 C36 200 36 280 37 340 M163 132 C164 200 164 280 163 340" stroke="${lo}" stroke-width="5" fill="none"/>
+      <!-- rear window -->
+      <path d="M40 346 C78 340 122 340 160 346 L154 374 C120 380 80 380 46 374 Z" fill="url(#tg${id})"/>
+      <!-- door seams -->
+      <path d="M17 236 H35 M165 236 H183 M16 150 H34 M166 150 H184 M16 330 H34 M166 330 H184" stroke="#000" stroke-opacity=".32" stroke-width="1.6"/>
+      <!-- tail light bar -->
+      <path d="M40 401 C78 408 122 408 160 401" stroke="#ff3b47" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+      ${o('passenger', 'M16 152 L16 234')}${o('driver', 'M184 152 L184 234')}
+      ${o('rearLeft', 'M16 238 L16 328')}${o('rearRight', 'M184 238 L184 328')}
+      ${o('boot', 'M44 388 C80 396 120 396 156 388')}${o('bonnet', 'M34 76 C64 66 136 66 166 76')}
     </svg>`;
   };
 

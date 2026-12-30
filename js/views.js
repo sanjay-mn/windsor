@@ -86,9 +86,9 @@
     const ta = W.tyreAnalysis();
     const recent = (W.hist().events || []).filter(e => e.type !== 'charge' && e.type !== 'tyre' && W.now() - e.t < 86400 && W.S.checks[e.type === 'aux' ? 'aux' : 'unlocked'] !== false).slice(-1)[0];
     let alert = '';
-    if (W.S.checks.tyreDrop && ta.worst) alert = `<button class="alertbar" data-go="tyres">${I('triangle-alert')}<span>${W.tyreNames[ta.worst]} tyre is losing pressure. Check it for a slow puncture.</span></button>`;
-    else if (recent) alert = `<button class="alertbar" data-go="activity">${I('triangle-alert')}<span>${esc(recent.text)} · ${W.ago(recent.t)}</span></button>`;
-    else if (soc != null && soc < W.S.checks.lowSoc && !W.isCharging()) alert = `<button class="alertbar" data-go="charging">${I('battery')}<span>Battery is at ${Math.round(soc)}%. Plan a charge soon.</span></button>`;
+    if (W.S.checks.tyreDrop && ta.worst) alert = `<button class="alertbar" data-go="tyres">${I('triangle-alert')}<span>${W.tyreNames[ta.worst]} tyre is losing pressure. Check it for a slow puncture.</span>${chev}</button>`;
+    else if (recent) alert = `<button class="alertbar" data-go="activity">${I('triangle-alert')}<span>${esc(recent.text)} · ${W.ago(recent.t)}</span>${chev}</button>`;
+    else if (soc != null && soc < W.S.checks.lowSoc && !W.isCharging()) alert = `<button class="alertbar" data-go="charging">${I('battery')}<span>Battery is at ${Math.round(soc)}%. Plan a charge soon.</span>${chev}</button>`;
     const lockLabel = car.locked === false ? 'Lock car' : 'Unlock car';
     const lockState = car.locked == null ? 'Not reported' : car.locked ? 'Locked' : 'Unlocked';
     return `<div class="screen flush">
@@ -277,7 +277,9 @@
   };
 
   /* ------------------------------------------------------------ vehicle */
-  const sideBlock = (icon, v, l, open) => `<div>${I(icon)}<b class="${open ? 'open' : ''}">${v}</b><span>${l}</span></div>`;
+  // A labelled chip beside the top view, joined to the car by a short line.
+  const sideBlock = (icon, v, l, open) => `<div class="chip${open ? ' open' : ''}${v === 'Not reported' ? ' na' : ''}"><span>${l}</span><b>${v}</b></div>`;
+  const warnIf = (b, text) => b ? `<span class="warn">${text}</span>` : text;
   V.vehicle = function () {
     const car = W.car(), d = car.doors || {}, w = car.windows || {}, tp = car.tyresBar || {}, lt = car.lights || {};
     const ta = W.tyreAnalysis();
@@ -285,48 +287,50 @@
     if (UI.cat === 'doors') {
       left = sideBlock('door', yesno(d.passenger), 'Passenger', d.passenger) + sideBlock('door', yesno(d.rearLeft), 'Rear left', d.rearLeft);
       right = sideBlock('door', yesno(d.driver), 'Driver', d.driver) + sideBlock('door', yesno(d.rearRight), 'Rear right', d.rearRight);
-      section = `<div class="h2">Doors</div><div class="grid2">
-        ${tile(I(car.locked === false ? 'lock-open' : 'lock', 'blue'), yesno(car.locked, 'Locked', 'Unlocked'), 'Central locking')}
-        ${tile(I('circle-dot', 'blue'), yesno(car.handbrake, 'On', 'Off'), 'Parking brake')}
-        ${tile(I('door', 'blue'), yesno(d.passenger), 'Passenger')}${tile(I('door', 'blue'), yesno(d.driver), 'Driver')}
-        ${tile(I('door', 'blue'), yesno(d.rearLeft), 'Rear left')}${tile(I('door', 'blue'), yesno(d.rearRight), 'Rear right')}
-        ${tile(I('door', 'blue'), yesno(d.boot), 'Boot')}${tile(I('door', 'blue'), yesno(d.bonnet), 'Bonnet')}
-      </div>`;
+      section = `<div class="h2">Doors & locks</div>${list([
+        row({ icon: car.locked === false ? 'lock-open' : 'lock', title: 'Central locking', val: warnIf(car.locked === false, yesno(car.locked, 'Locked', 'Unlocked')) }),
+        row({ icon: 'circle-dot', title: 'Parking brake', val: yesno(car.handbrake, 'On', 'Off') }),
+        row({ icon: 'door', title: 'Boot', val: warnIf(d.boot, yesno(d.boot)) }),
+        row({ icon: 'car-front', title: 'Bonnet', val: warnIf(d.bonnet, yesno(d.bonnet)) }),
+      ])}`;
     } else if (UI.cat === 'windows') {
       left = sideBlock('window', yesno(w.passenger), 'Passenger', w.passenger) + sideBlock('window', yesno(w.rearLeft), 'Rear left', w.rearLeft);
       right = sideBlock('window', yesno(w.driver), 'Driver', w.driver) + sideBlock('window', yesno(w.rearRight), 'Rear right', w.rearRight);
-      section = `<div class="h2">Windows</div><div class="grid2">
-        ${tile(I('window', 'blue'), yesno(w.passenger), 'Passenger')}${tile(I('window', 'blue'), yesno(w.driver), 'Driver')}
-        ${tile(I('window', 'blue'), yesno(w.rearLeft), 'Rear left')}${tile(I('window', 'blue'), yesno(w.rearRight), 'Rear right')}
-        ${w.sunroof != null ? tile(I('sun', 'blue'), yesno(w.sunroof), 'Roof blind') : ''}
-      </div>`;
+      section = `<div class="h2">Windows & roof</div>${list([
+        row({ icon: 'sun', title: 'Roof blind', val: warnIf(w.sunroof, yesno(w.sunroof)) }),
+      ])}<p class="note">MG reports each window only as open or closed, not how far.</p>`;
     } else if (UI.cat === 'tyres') {
       const tb = k => sideBlock('tyre', W.pressure(tp[k]), W.tyreNames[k], ta.drops[k]);
       left = tb('fl') + tb('rl'); right = tb('fr') + tb('rr');
-      const tt = k => tile(I(ta.drops[k] ? 'triangle-alert' : 'tyre', ta.drops[k] ? 'warn' : 'blue'), W.pressure(tp[k]), W.tyreNames[k], ta.drops[k] ? '<span class="flag">Dropping</span>' : '');
-      section = `<div class="h2">Tyres</div><div class="grid2">${tt('fl')}${tt('fr')}${tt('rl')}${tt('rr')}</div>
-        ${list([row({ icon: 'chart-line', title: 'Tyre pressure', sub: 'Daily lowest and highest, up to a year', go: 'tyres' })])}
-        ${kv('Tyre monitor', car.tyreMonitor == null ? 'Not reported' : car.tyreMonitor === 0 ? 'No warning' : 'Warning code ' + esc(car.tyreMonitor))}`;
+      const dropping = ['fl', 'fr', 'rl', 'rr'].filter(k => ta.drops[k]).map(k => W.tyreNames[k].toLowerCase());
+      section = `<div class="h2">Tyres</div>${list([
+        row({ icon: dropping.length ? 'triangle-alert' : 'tyre', title: dropping.length ? 'Pressure dropping' : 'Pressures look steady', sub: dropping.length ? 'Check the ' + dropping.join(' and ') + ' tyre' + (dropping.length > 1 ? 's' : '') : 'Compared with the last few days' }),
+        row({ icon: 'chart-line', title: 'Tyre pressure history', sub: 'Daily lowest and highest, up to a year', go: 'tyres' }),
+        row({ icon: 'gauge', title: 'Tyre monitor', val: car.tyreMonitor == null ? 'Not reported' : car.tyreMonitor === 0 ? 'No warning' : warnIf(true, 'Warning ' + esc(car.tyreMonitor)) }),
+      ])}`;
     } else if (UI.cat === 'lights') {
-      section = `<div class="h2">Lights</div><div class="grid2">
-        ${tile(I('headlight', 'blue'), yesno(lt.side, 'On', 'Off'), 'Side lights')}${tile(I('headlight', 'blue'), yesno(lt.dipped, 'On', 'Off'), 'Dipped beam')}
-        ${tile(I('headlight', 'blue'), yesno(lt.main, 'On', 'Off'), 'Main beam')}
-      </div>`;
+      section = `<div class="h2">Lights</div>${list([
+        row({ icon: 'headlight', title: 'Side lights', val: yesno(lt.side, 'On', 'Off') }),
+        row({ icon: 'headlight', title: 'Dipped beam', val: yesno(lt.dipped, 'On', 'Off') }),
+        row({ icon: 'headlight', title: 'Main beam', val: yesno(lt.main, 'On', 'Off') }),
+      ])}`;
     }
     const open = UI.cat === 'doors' ? d : UI.cat === 'windows' ? w : {};
     const cats = [['doors', 'door', 'Doors'], ['windows', 'window', 'Windows'], ['tyres', 'tyre', 'Tyres'], ['lights', 'headlight', 'Lights'], ['interior', 'steering', 'Interior']];
-    return `${nav('Vehicle status', { noBack: true })}<div class="screen">
-      <div class="obs"><b>${W.CAR.model} ${W.CAR.variant}</b><span class="sub">Observed · ${W.ago(W.updated())}</span>${W.isSample() ? '<span class="warn">Sample data · no car connected</span>' : ''}</div>
-      <div class="topview"><div class="side">${left}</div><div>${ART.carTop(W.paint(), open)}</div><div class="side">${right}</div></div>
+    return `${nav('Vehicle', { noBack: true })}<div class="screen">
+      <div class="seg"><button class="on">Status</button><button data-go="ownership">Ownership folder</button></div>
+      <div class="obs"><b>${W.CAR.model} ${W.CAR.variant}</b><span class="sub">Observed · ${W.ago(W.updated())}</span></div>
+      <div class="topview${UI.cat === 'tyres' ? ' tyres' : ''}"><div class="side">${left}</div><div>${ART.carTop(W.paint(), open)}</div><div class="side">${right}</div></div>
       <div class="cats">${cats.map(([k, ic, l]) => `<button class="${UI.cat === k ? 'on' : ''}" ${k === 'interior' ? 'data-go="interior"' : `data-act="cat" data-arg="${k}"`}>${I(ic)}${l}</button>`).join('')}</div>
       ${section}
-      ${list([row({ icon: 'clipboard-list', title: 'Readings', go: 'readings' }), row({ icon: 'battery-charging', title: 'Charging', go: 'charge-info' })])}
-      <div>
-        <button class="linkrow" data-go="equipment">${I('car')} Vehicle & equipment</button>
-        <button class="linkrow" data-go="all-data">${I('file-search')} All reported data</button>
-        <button class="linkrow" data-go="location">${I('map')} Vehicle location</button>
-      </div>
-      ${list([row({ icon: 'wrench', title: 'Ownership folder', sub: 'Services, lease, business trips & dealer', go: 'ownership' })])}
+      <div class="h2">More about the car</div>
+      ${list([
+        row({ icon: 'clipboard-list', title: 'Readings', sub: 'Battery, 12 V, temperatures, odometer', go: 'readings' }),
+        row({ icon: 'battery-charging', title: 'Charging', go: 'charge-info' }),
+        row({ icon: 'map', title: 'Vehicle location', go: 'location' }),
+        row({ icon: 'car', title: 'Vehicle & equipment', go: 'equipment' }),
+        row({ icon: 'file-search', title: 'All reported data', go: 'all-data' }),
+      ])}
     </div>`;
   };
 
@@ -838,9 +842,9 @@
   };
   V.about = function () {
     return `${nav('About')}<div class="screen">
-      <div class="empty"><b>Hum</b><span>A personal companion app for ${esc(W.S.car.name)}, an ${W.CAR.model} ${W.CAR.variant}.</span></div>
+      <div class="empty"><img src="icons/icon-192.png" alt="" width="88" height="88" style="width:calc(88 * var(--px));height:auto;border-radius:22%;box-shadow:var(--shadow);margin:0 auto calc(6 * var(--px))"><b>Hum</b><span>A personal companion app for ${esc(W.S.car.name)}, an ${W.CAR.model} ${W.CAR.variant}.</span></div>
       <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
-        ${kv('Version', '1.0')}
+        ${kv('Version', '1.1')}
         ${kv('Car service', 'MG iSMART India, via your bridge')}
         ${kv('Icons', 'Lucide (ISC licence)')}
         ${kv('Maps', '© OpenStreetMap contributors')}

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Hum for Windsor EV: the car seen from the front, with its full-width light bar. Drawn for this app. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17444c"/>
+      <stop offset=".55" stop-color="#0c252b"/>
+      <stop offset="1" stop-color="#060f12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".74" r=".5">
+      <stop offset="0" stop-color="#5fe3d2" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#5fe3d2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f8f8"/>
+      <stop offset=".62" stop-color="#cfdcdd"/>
+      <stop offset="1" stop-color="#8fa3a6"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1d22"/>
+      <stop offset="1" stop-color="#1d3a41"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7ff5e6" stop-opacity="0"/>
+      <stop offset=".12" stop-color="#9ffaf0"/>
+      <stop offset=".88" stop-color="#9ffaf0"/>
+      <stop offset="1" stop-color="#7ff5e6" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+
+  <g transform="translate(512 540) scale(1.12) translate(-512 -540)">
+  <!-- ground shadow -->
+  <ellipse cx="512" cy="790" rx="330" ry="38" fill="#000" opacity=".55" filter="url(#soft)"/>
+
+  <!-- tyres peeking under the body -->
+  <rect x="236" y="660" width="112" height="132" rx="34" fill="#0a1316"/>
+  <rect x="676" y="660" width="112" height="132" rx="34" fill="#0a1316"/>
+
+  <!-- body: the Windsor's tall, rounded one-box front -->
+  <path d="M206 712
+           C200 600 214 520 252 452
+           C284 392 318 330 360 300
+           C404 270 452 262 512 262
+           C572 262 620 270 664 300
+           C706 330 740 392 772 452
+           C810 520 824 600 818 712
+           C816 748 792 764 760 764
+           L264 764
+           C232 764 208 748 206 712 Z" fill="url(#body)"/>
+
+  <!-- windscreen -->
+  <path d="M318 476
+           C334 412 360 352 396 330
+           C428 312 470 306 512 306
+           C554 306 596 312 628 330
+           C664 352 690 412 706 476
+           C710 492 700 504 684 504
+           L340 504
+           C324 504 314 492 318 476 Z" fill="url(#glass)"/>
+  <path d="M372 470 C390 410 412 366 440 348" stroke="#ffffff" stroke-opacity=".14" stroke-width="16" stroke-linecap="round" fill="none"/>
+
+  <!-- full-width light bar, with its glow -->
+  <rect x="236" y="566" width="552" height="22" rx="11" fill="#5fe3d2" opacity=".9" filter="url(#blur)"/>
+  <rect x="236" y="568" width="552" height="18" rx="9" fill="url(#bar)"/>
+
+  <!-- small bolt at the centre of the bar -->
+  <path d="M520 540 L482 604 H514 L500 650 L546 580 H514 Z" fill="#0c252b"/>
+
+  <!-- lower lamps and intake -->
+  <rect x="262" y="640" width="96" height="30" rx="15" fill="#0d1d22"/>
+  <rect x="666" y="640" width="96" height="30" rx="15" fill="#0d1d22"/>
+  <rect x="276" y="648" width="54" height="14" rx="7" fill="#c9fff7"/>
+  <rect x="694" y="648" width="54" height="14" rx="7" fill="#c9fff7"/>
+  <rect x="420" y="690" width="184" height="34" rx="17" fill="#1a2e33" opacity=".55"/>
+  </g>
+</svg>
