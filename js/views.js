@@ -97,7 +97,11 @@
     else if (soc != null && soc < W.S.checks.lowSoc && !W.isCharging()) alert = `<button class="alertbar" data-go="charging">${I('battery')}<span>Battery is at ${Math.round(soc)}%. Plan a charge soon.</span>${chev}</button>`;
     const lockLabel = car.locked === false ? 'Lock car' : 'Unlock car';
     const lockState = car.locked == null ? 'Not reported' : car.locked ? 'Locked' : 'Unlocked';
+    const alerts = (W.hist().events || []).filter(e => e.type !== 'charge' && W.now() - e.t < 86400).length + (W.S.checks.tyreDrop && ta.worst ? 1 : 0);
     return `<div class="screen flush">
+      <div class="brand"><img class="mark" src="icons/icon-192.png" alt=""><b>Halo</b><span style="flex:1"></span>
+        <button class="roundb" data-go="activity" aria-label="Activity${alerts ? `, ${alerts} new` : ''}">${I('bell')}${alerts ? `<i class="dotn">${alerts}</i>` : ''}</button>
+        <button class="roundb" data-go="account" aria-label="Account">${I('circle-user')}</button></div>
       <section class="hero">
         <div class="hero-top"><div><h1>${esc(W.S.car.name)}</h1><div class="sub">Updated · ${W.ago(W.updated())}</div></div><button class="pill" data-go="charging">${status}</button></div>
         <div class="carbox">${V.car({ main: true, status: true, arrive: V.firstHome })}</div>
@@ -712,7 +716,7 @@
         <div class="field"><label for="car-name">Car name</label><input id="car-name" data-set="car.name" value="${esc(c.name)}" maxlength="24"></div>
         <div class="field"><label>Paint</label><div class="swatches">${W.COLOURS.map(x => `<button class="${x.id === c.colour ? 'on' : ''}" style="background:${x.hex}" data-act="colour" data-arg="${x.id}" aria-label="${x.name}"></button>`).join('')}</div><div class="sub small">${W.COLOURS.find(x => x.id === c.colour)?.name || ''} · used for the drawing and the top view</div></div>
       </div>
-      <div class="card form"><div class="field"><label>App appearance</label><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Match phone']].map(([k, l]) => `<button class="${W.S.theme === k ? 'on' : ''}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div></div>
+      <div class="card form"><div class="field"><label>App appearance</label><div class="seg">${[['halo', 'Halo'], ['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([k, l]) => `<button class="${W.S.theme === k ? 'on' : ''}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div><div class="sub small">Halo is the soft green glass look. Auto follows your iPhone’s light or dark mode.</div></div>
         <div class="field" id="text-size"><label>Text size</label><div class="seg">${[['phone', 'Phone'], ['85', '85%'], ['70', '70%'], ['50', '50%']].map(([k, l]) => `<button class="${W.S.text === k ? 'on' : ''}" data-act="text" data-arg="${k}">${l}</button>`).join('')}</div><div class="sub small">Phone uses the text size set on your iPhone in Settings → Display & Brightness → Text Size. The percentages are of that size.</div></div></div>
     </div>`;
   };

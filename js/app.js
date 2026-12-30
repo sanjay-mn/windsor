@@ -40,7 +40,7 @@
   tabEl.setAttribute('aria-label', 'Main');
   function syncTabs() {
     if (!tabEl.isConnected) {
-      tabEl.innerHTML = '<span class="ind" aria-hidden="true"></span>' + TABS.map(k => `<button data-tab="${k}">${V.I(TAB_ICONS[k])}<span>${TITLES[k]}</span></button>`).join('');
+      tabEl.innerHTML = '<span class="ind" aria-hidden="true"></span>' + TABS.map(k => `<button data-tab="${k}" aria-label="${TITLES[k]}">${V.I(TAB_ICONS[k])}<span>${TITLES[k]}</span></button>`).join('');
       document.body.appendChild(tabEl);
     }
     const t = tabOf(cur);
@@ -59,7 +59,7 @@
     let t = W.S.theme;
     if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.dataset.appTheme = t;
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#e8eaee' : '#1b1d22');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#e8eaee' : t === 'halo' ? '#8e998a' : '#1b1d22');
     applyText();
   }
 
@@ -154,6 +154,17 @@
     { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f1a26' }] },
     { featureType: 'landscape.natural', elementType: 'geometry', stylers: [{ color: '#1d2a26' }] },
   ];
+  const HALO_MAP = [
+    { elementType: 'geometry', stylers: [{ color: '#a9b3a4' }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: '#4b574a' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#bcc5b7' }] },
+    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#d6ddd1' }] },
+    { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#e4e9df' }] },
+    { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#8ea1a1' }] },
+  ];
   const LIGHT_MAP = [
     { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
     { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
@@ -197,7 +208,9 @@
         set(pos, html) { this.pos = pos; if (this.div.innerHTML !== html) this.div.innerHTML = html; this.draw(); }
       };
     }
-    const dark = root.dataset.appTheme !== 'light';
+    const look = root.dataset.appTheme, dark = look;
+    const styleFor = t => t === 'light' ? LIGHT_MAP : t === 'halo' ? HALO_MAP : DARK_MAP;
+    const bgFor = t => t === 'light' ? '#e8eaed' : t === 'halo' ? '#a9b3a4' : '#1f242b';
     for (const box of boxes) {
       if (!box.isConnected || W.gmFailed) continue;
       const slot = box.dataset.g, live = box.dataset.live === '1';
@@ -208,7 +221,7 @@
         el.className = 'gm';
         const map = new Map(el, {
           center: pos, zoom: 16, disableDefaultUI: true, zoomControl: live, gestureHandling: live ? 'greedy' : 'none',
-          keyboardShortcuts: false, clickableIcons: false, styles: dark ? DARK_MAP : LIGHT_MAP, backgroundColor: dark ? '#1f242b' : '#e8eaed',
+          keyboardShortcuts: false, clickableIcons: false, styles: styleFor(look), backgroundColor: bgFor(look),
         });
         const pin = new PinOverlay(pos);
         pin.setMap(map);
@@ -219,7 +232,7 @@
       // Leave Google's logo and terms in view: the caption sits below the map, not over it.
       const cap = box.querySelector(':scope > .fade');
       m.el.style.bottom = cap ? cap.offsetHeight + 'px' : '0';
-      if (m.dark !== dark) { m.map.setOptions({ styles: dark ? DARK_MAP : LIGHT_MAP, backgroundColor: dark ? '#1f242b' : '#e8eaed' }); m.dark = dark; }
+      if (m.dark !== dark) { m.map.setOptions({ styles: styleFor(look), backgroundColor: bgFor(look) }); m.dark = dark; }
       const at = pos.lat + ',' + pos.lng;
       if (m.at !== at) { m.map.setCenter(pos); m.at = at; }
       m.pin.set(pos, `<span class="gpulse"></span>${box.querySelector('.pin').outerHTML}`);

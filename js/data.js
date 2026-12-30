@@ -20,7 +20,7 @@
     v: 2, mode: 'sample', gistId: '', readToken: '',
     car: { name: 'My Windsor', colour: 'turquoise', photo: true, flip: false },
     units: { pressure: 'psi', temp: 'C', distance: 'km', clock: '12' },
-    theme: 'dark', text: 'phone',
+    theme: 'halo', haloLook: true, text: 'phone',
     price: 8, budget: null, homeKw: 7.4,
     refunds: [], imported: [], chargeEdits: {},
     maintenance: [], appointments: [], dealer: { name: '', phone: '', address: '', notes: '' },
@@ -35,6 +35,7 @@
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (s && s.v === 1 && s.car && s.car.colour === 'clay') s.car.colour = 'turquoise'; // the old default
+      if (s && !('haloLook' in s)) { s.theme = 'halo'; s.haloLook = true; } // move once to the new Halo look
       if (s && (s.v === 1 || s.v === 2)) return deepMerge(structuredClone(DEFAULTS), { ...s, v: 2 });
     } catch (e) { /* storage blocked or bad JSON: start fresh */ }
     return structuredClone(DEFAULTS);

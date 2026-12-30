@@ -29,6 +29,27 @@
   --shadow: 0 calc(10 * var(--px)) calc(30 * var(--px)) rgba(0, 0, 0, .35);
   --r: calc(28 * var(--px));
 }
+:root[data-app-theme=halo] {
+  color-scheme: dark;
+  --bg: #687365;
+  --bg2: rgba(255, 255, 255, .1);
+  --card: rgba(255, 255, 255, .13);
+  --card2: rgba(255, 255, 255, .12);
+  --line: rgba(255, 255, 255, .2);
+  --ink: #fbfcf8;
+  --sub: rgba(247, 250, 243, .8);
+  --faint: rgba(247, 250, 243, .58);
+  --accent: #e3f25a;
+  --accent-ink: #1e2410;
+  --soft: rgba(255, 255, 255, .2);
+  --soft-ink: #fbfcf8;
+  --warn: #ffd27a;
+  --warn-bg: rgba(255, 190, 80, .24);
+  --ok: #d4f56a;
+  --bad: #ffb3a8;
+  --tab: rgba(84, 95, 82, .55);
+  --shadow: 0 calc(14 * var(--px)) calc(34 * var(--px)) rgba(25, 35, 25, .25);
+}
 :root[data-app-theme=light] {
   color-scheme: light;
   --bg: #f1f2f5;
@@ -412,6 +433,53 @@ html[data-vt=theme]::view-transition-old(root), html[data-vt=theme]::view-transi
   .hero .carbox { animation: park linear both; animation-timeline: scroll(root); animation-range: 0 calc(320 * var(--px)); }
   @keyframes park { to { transform: translateY(calc(34 * var(--px))) scale(.9); opacity: .3; } }
 }
+
+/* ------------------------------------------------------------ brand row (Home) */
+.brand { display: flex; align-items: center; gap: calc(10 * var(--px)); padding: calc(8 * var(--px)) calc(2 * var(--px)) calc(2 * var(--px)); }
+.brand .mark { width: calc(34 * var(--px)); height: calc(34 * var(--px)); border-radius: 28%; box-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, .25); }
+.brand b { font-size: calc(26 * var(--px)); font-weight: 650; letter-spacing: -.02em; }
+.roundb { position: relative; width: calc(44 * var(--px)); height: calc(44 * var(--px)); border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+.dotn { position: absolute; top: calc(-3 * var(--px)); right: calc(-3 * var(--px)); min-width: calc(18 * var(--px)); height: calc(18 * var(--px)); padding: 0 calc(5 * var(--px)); border-radius: calc(9 * var(--px)); background: var(--accent); color: var(--accent-ink); font-style: normal; font-size: calc(11 * var(--px)); font-weight: 700; line-height: calc(18 * var(--px)); text-align: center; }
+
+/* ------------------------------------------------------------ Halo look: sage glass, lime accent */
+:root[data-app-theme=halo] body { background: #5f6a5c; }
+:root[data-app-theme=halo] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 55% at 50% 0%, rgba(206, 220, 190, .35), transparent 65%), linear-gradient(#788373, #535e51 70%, #4c574b); }
+:root[data-app-theme=halo] :is(.card, .list, .tile, .chip, .cats, .seg, .alertbar, .okbar, .pill, .roundb, .btn.soft, .btn.ghost, .map, .sheet, .toast, .banner, .nav, .quick button, .search) {
+  -webkit-backdrop-filter: blur(calc(18 * var(--px))) saturate(1.15); backdrop-filter: blur(calc(18 * var(--px))) saturate(1.15); }
+:root[data-app-theme=halo] .banner { background: rgba(70, 80, 68, .45); }
+:root[data-app-theme=halo] .nav { background: rgba(96, 107, 93, .55); border-bottom-color: rgba(255, 255, 255, .14); }
+:root[data-app-theme=halo] .hero { background: radial-gradient(90% 60% at 50% 55%, rgba(255, 255, 255, .2), transparent 70%); }
+:root[data-app-theme=halo] .sheet { background: rgba(92, 103, 89, .82); }
+:root[data-app-theme=halo] .toast { background: rgba(40, 48, 38, .82); }
+:root[data-app-theme=halo] .i.blue, :root[data-app-theme=halo] .act > .i { color: var(--ink); }
+:root[data-app-theme=halo] .act > .i { background: rgba(255, 255, 255, .18); }
+:root[data-app-theme=halo] .chip b { color: var(--ink); }
+:root[data-app-theme=halo] .chip::before { background: var(--accent); }
+:root[data-app-theme=halo] .chip::after { background: rgba(255, 255, 255, .6); }
+:root[data-app-theme=halo] .chip.open b { color: var(--warn); }
+:root[data-app-theme=halo] .cats button.on { background: var(--accent); color: var(--accent-ink); }
+:root[data-app-theme=halo] .seg button.on { background: rgba(255, 255, 255, .92); color: #1e2410; }
+:root[data-app-theme=halo] .badge { background: rgba(255, 255, 255, .2); color: var(--ink); }
+:root[data-app-theme=halo] .map { background: #7b8677; }
+:root[data-app-theme=halo] .map .street { opacity: .35; }
+:root[data-app-theme=halo] .map .tiles { filter: grayscale(.55) sepia(.35) hue-rotate(45deg) saturate(.8) brightness(.95); }
+:root[data-app-theme=halo] .map .fade { background: linear-gradient(rgba(45, 55, 43, 0), rgba(45, 55, 43, .78) 45%, rgba(40, 50, 38, .94)); }
+:root[data-app-theme=halo] .map .tools { background: rgba(70, 80, 68, .62); -webkit-backdrop-filter: blur(calc(14 * var(--px))); backdrop-filter: blur(calc(14 * var(--px))); }
+:root[data-app-theme=halo] .map .tools button { color: var(--ink); }
+:root[data-app-theme=halo] .pin path { fill: #e3f25a; stroke: #1e2410; }
+:root[data-app-theme=halo] .pin circle { fill: #1e2410; }
+:root[data-app-theme=halo] ::placeholder { color: var(--faint); opacity: 1; }
+:root[data-app-theme=halo] .tabbar { display: flex; gap: calc(6 * var(--px)); padding: calc(6 * var(--px)); background: rgba(80, 91, 78, .55); border: 1px solid rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(calc(22 * var(--px))) saturate(1.2); backdrop-filter: blur(calc(22 * var(--px))) saturate(1.2); }
+:root[data-app-theme=halo] .tabbar .ind { display: none; }
+:root[data-app-theme=halo] .tabbar button { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: calc(8 * var(--px)); min-height: calc(52 * var(--px)); padding: 0;
+  border-radius: calc(26 * var(--px)); background: rgba(255, 255, 255, .14); color: var(--ink); transition: flex-grow .45s cubic-bezier(.3, 1.25, .4, 1), background-color .3s, color .3s; }
+:root[data-app-theme=halo] .tabbar button span { display: none; font-size: calc(15 * var(--px)); font-weight: 600; white-space: nowrap; }
+:root[data-app-theme=halo] .tabbar button.on { flex-grow: 2.3; background: var(--accent); color: var(--accent-ink); }
+:root[data-app-theme=halo] .tabbar button.on span { display: inline; }
+:root[data-app-theme=halo] .tabbar button.on .i { fill-opacity: .25; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 @media (max-width: 380px) { .stats .stat { font-size: calc(28 * var(--px)); } .quick button { font-size: calc(11 * var(--px)); } .topview { grid-template-columns: minmax(0, 1fr) calc(120 * var(--px)) minmax(0, 1fr); } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
