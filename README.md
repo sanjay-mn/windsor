@@ -106,6 +106,17 @@ Each ask wakes the car briefly, and anyone with this token could start the bridg
 
 **Use a picture of your own car:** go to **Account → Car appearance → Your photo** and choose an image from your phone. A photo on a plain light background, or a cut-out PNG, works best: the app removes the background. Use **Flip** if the car faces the wrong way. The photo is kept only on your phone and is never uploaded or added to this repository. Without one, the app uses its drawing of the car in the paint colour you pick.
 
+### 6b. Google Maps (optional)
+
+The app's maps use OpenStreetMap until you add a Google Maps key. Google's maps are free at a personal app's use, but Google asks for a billing account (a card) on the project.
+
+1. Open <https://console.cloud.google.com/google/maps-apis/start> and create a project, for example `halo`. Add a billing account when it asks.
+2. Enable **Maps JavaScript API**, and **Maps Static API** for the widget.
+3. In **Keys & credentials**, create an API key. Under **Application restrictions** choose **Websites** and add `https://<your-github-name>.github.io/*`. Under **API restrictions** choose the two APIs above.
+4. In the app, go to **Account → Maps** and paste the key.
+
+The key stays in the app on your phone. The website restriction means it works only for your app, even if someone copies it. Each screen with a map counts as one map load per visit, which stays well inside Google's free monthly amount. If Google turns the key down, the app goes back to OpenStreetMap and says so in Account → Maps.
+
 ### 7. Add the widgets
 
 1. Install **Scriptable** from the App Store (free).
@@ -115,8 +126,9 @@ Each ask wakes the car briefly, and anyone with this token could start the bridg
 5. Home Screen widget: long-press the Home Screen, tap **Edit → Add Widget → Scriptable**, then choose small, medium or large. Long-press the new widget, tap **Edit Widget**, and set **Script** to *Windsor Widget*.
 6. Set the widget's **Parameter**:
    - `charging`: battery, charging power, estimated stop level, finish time and a live countdown.
-   - `parking`: a map of where the car is parked, how long it has been there and the street. Tap to open Apple Maps.
-   - Leave it empty for both. On medium and large it shows charging and the map side by side. On small it shows charging while plugged in and the map otherwise.
+   - `parking`: a map of where the car is parked, how long it has been there and the street. Tap to open Google Maps.
+   - Leave it empty for both.
+   - For a Google map in the widget, choose **Google Maps key** in the script's menu and paste the key from step 6b. The widget sends your app's address with each request, so the same website-restricted key works. On medium and large it shows charging and the map side by side. On small it shows charging while plugged in and the map otherwise.
 7. Lock Screen widget: long-press the Lock Screen, tap **Customise → Lock Screen**, add a Scriptable widget (round, rectangular, or the line above the clock), then choose *Windsor Widget* the same way.
 
 iOS decides when widgets refresh. The script asks for every 5 minutes while charging or driving and every 15 minutes otherwise. The charging countdown ticks live in between. Live Activities and the Dynamic Island would need a native app built in Xcode.
@@ -160,7 +172,7 @@ To start the climate automatically, for example on weekday mornings, edit `.gith
 | "The car did not answer" | The car may be asleep or out of signal, for example in a basement car park. The next poll tries again. |
 | The app says "Updated 2 h ago" in orange | Look at the latest **Car status** run in the Actions tab. |
 | Widget says "Can't reach your car" | Run *Windsor Widget* in Scriptable to check the gist ID. If GitHub limits you, add a GitHub token from the script's menu. A token with no permissions is enough. |
-| Map on the widget is blank | The map tiles come from OpenStreetMap. They're saved on the phone after the first load, so it fills in when you're back online. |
+| Map on the widget is blank | Map pictures (Google's, or OpenStreetMap tiles without a key) are saved on the phone after the first load, so it fills in when you're back online. If you added a Google key, check that Maps Static API is enabled for it. |
 | Commands say "Not sent" | Check the repository name and the commands token, and that **Car command** appears in the Actions tab on `main`. |
 
 ## Running the tests
@@ -175,7 +187,7 @@ The tests use stand-ins for the MG client, so they need no packages and no car.
 
 - [mg-ismart-india-client](https://github.com/john-lazarus/mg-ismart-india-client) by John Lazarus (MIT): the unofficial MG iSMART India client the bridge uses.
 - [Lucide](https://lucide.dev) icons (ISC, see `LICENSE-lucide.txt`).
-- Maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Addresses come from OpenStreetMap's Nominatim, looked up once per parking spot.
+- Maps by Google with your own key, otherwise © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Addresses come from OpenStreetMap's Nominatim, looked up once per parking spot.
 - [Scriptable](https://scriptable.app) by Simon B. Støvring for the widgets.
 
 MG, Windsor and iSMART are trademarks of their owners. They're used here only to say which car this works with.

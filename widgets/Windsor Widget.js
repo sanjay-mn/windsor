@@ -8,7 +8,7 @@
 //
 // Widget parameter (long-press the widget, Edit Widget, Parameter):
 //   charging   battery and live charging
-//   parking    map of where the car is parked
+//   parking    map of where the car is parked (Google with a key, else OpenStreetMap)
 //   (empty)    small: charging, or parking when not plugged in; medium/large: both
 //
 // Sizes: small, medium, large, and Lock Screen circular, rectangular and inline.
@@ -24,6 +24,7 @@ const TOKEN_KEY = 'windsor.readToken';  // optional, only if GitHub rate-limits 
 const APP_KEY = 'windsor.appUrl';       // optional link to your web app
 const ASK_KEY = 'windsor.askToken';     // optional: lets the widget start the bridge when data is old
 const REPO_KEY = 'windsor.repo';        // the bridge's repository, if not <gist owner>/windsor
+const GKEY_KEY = 'windsor.googleKey';   // optional: draw the map from Google instead of OpenStreetMap
 const STATUS_FILE = 'windsor-status.json';
 const PHONE_FILE = 'windsor-parked.json';
 const UA = 'WindsorWidget/1.0 (personal Scriptable widget)';
@@ -216,7 +217,7 @@ function chargeLine(v) {
 }
 
 function mapsUrl(p) {
-  return `http://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent('My Windsor')}`;
+  return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
 }
 
 /* ------------------------------------------------------------ drawing */
@@ -290,25 +291,63 @@ async function tile(z, x, y) {
   return img;
 }
 
-// A map of the spot with a pin, drawn from OpenStreetMap tiles (cached for 30 days).
+// A Google map picture (Maps Static API), dark, cached for 30 days per spot and size.
+// The key is restricted to the web app's address, so send that address as the referrer.
+async function googleMap(lat, lon, w, h) {
+  const dir = local.joinPath(local.cacheDirectory(), 'windsor-gmaps');
+  if (!local.fileExists(dir)) local.createDirectory(dir, true);
+  const p = local.joinPath(dir, `${lat.toFixed(5)}_${lon.toFixed(5)}_${Math.round(w)}x${Math.round(h)}.png`);
+  if (local.fileExists(p) && Date.now() - local.modificationDate(p).getTime() < 30 * 86400e3) return Image.fromFile(p);
+  const style = [
+    'element:geometry|color:0x1f242b', 'element:labels.text.fill|color:0x8b95a3', 'element:labels.text.stroke|color:0x15181d',
+    'feature:poi|visibility:off', 'feature:transit|visibility:off', 'feature:road|element:geometry|color:0x2e3641',
+    'feature:road.highway|element:geometry|color:0x3b4553', 'feature:road|element:labels.icon|visibility:off', 'feature:water|element:geometry|color:0x0f1a26',
+  ].map(x => '&style=' + encodeURIComponent(x)).join('');
+  const size = `${Math.min(640, Math.round(w))}x${Math.min(640, Math.round(h))}`;
+  const r = new Request(`https://maps.googleapis.com/maps/api/staticmap?center=${lat.toFixed(6)},${lon.toFixed(6)}&zoom=16&size=${size}&scale=2&maptype=roadmap${style}&key=${encodeURIComponent(Keychain.get(GKEY_KEY))}`);
+  const owner = Keychain.contains(OWNER_KEY) ? Keychain.get(OWNER_KEY).split(':')[1] : null;
+  const site = Keychain.contains(APP_KEY) ? Keychain.get(APP_KEY) : owner ? `https://${owner}.github.io/windsor/` : '';
+  r.headers = { 'User-Agent': UA, ...(site ? { Referer: site } : {}) };
+  r.timeoutInterval = 12;
+  const img = await r.loadImage();
+  if (r.response.statusCode !== 200) throw new Error('Google answered ' + r.response.statusCode);
+  local.writeImage(p, img);
+  return img;
+}
+
+// A map of the spot with a pin: from Google when a key is set, otherwise from
+// OpenStreetMap tiles (cached for 30 days).
 async function mapImage(p, w, h, opts = {}) {
   const ctx = canvas(w, h);
   ctx.setFillColor(new Color('#2a3039'));
   ctx.fillRect(new Rect(0, 0, w, h));
   const z = 16, T = 170;
   const cy = h * (opts.pinY || 0.5);
+  let google = false;
   if (p) {
     const n = 2 ** z, lat = p.lat * Math.PI / 180;
     const px = (p.lon + 180) / 360 * n * T;
     const py = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n * T;
-    const left = px - w / 2, top = py - cy;
     let drew = 0;
-    for (let ty = Math.floor(top / T); ty <= Math.floor((top + h) / T); ty++) {
-      for (let tx = Math.floor(left / T); tx <= Math.floor((left + w) / T); tx++) {
-        try { ctx.drawImageInRect(await tile(z, tx, ty), new Rect(tx * T - left, ty * T - top, T, T)); drew++; } catch (e) { /* offline: plain map */ }
+    if (Keychain.contains(GKEY_KEY)) {
+      try {
+        // Centre the picture so the pin lands at cy. At zoom 16 one point of the picture is one
+        // map pixel (256-pixel tiles), so move the centre down by (h/2 - cy) pixels.
+        const n256 = 2 ** z * 256, cyPx = (py / T) * 256 + (h / 2 - cy);
+        const cLat = Math.atan(Math.sinh(Math.PI * (1 - 2 * cyPx / n256))) * 180 / Math.PI;
+        ctx.drawImageInRect(await googleMap(cLat, p.lon, w, h), new Rect(0, 0, w, h));
+        google = true; drew = 1;
+      } catch (e) { google = false; }
+    }
+    if (!google) {
+      const left = px - w / 2, top = py - cy;
+      for (let ty = Math.floor(top / T); ty <= Math.floor((top + h) / T); ty++) {
+        for (let tx = Math.floor(left / T); tx <= Math.floor((left + w) / T); tx++) {
+          try { ctx.drawImageInRect(await tile(z, tx, ty), new Rect(tx * T - left, ty * T - top, T, T)); drew++; } catch (e) { /* offline: plain map */ }
+        }
       }
     }
-    ctx.setFillColor(new Color('#0d0f13', drew ? 0.38 : 0));
+    ctx.setFillColor(new Color('#0d0f13', drew ? (google ? 0.12 : 0.38) : 0));
     ctx.fillRect(new Rect(0, 0, w, h));
     if (opts.fade) {
       for (let i = 0; i < 24; i++) {
@@ -323,7 +362,7 @@ async function mapImage(p, w, h, opts = {}) {
     ctx.fillEllipse(new Rect(w / 2 - 10, cy - 10, 20, 20));
     ctx.setFillColor(p.from === 'phone' ? C.ok : new Color('#1f5ef5'));
     ctx.fillEllipse(new Rect(w / 2 - 7, cy - 7, 14, 14));
-    if (opts.credit) {
+    if (opts.credit && !google) { // Google's picture carries its own logo
       ctx.setFont(Font.systemFont(8));
       ctx.setTextColor(new Color('#ffffff', 0.7));
       ctx.setTextAlignedRight();
@@ -562,6 +601,11 @@ if (config.runsInWidget || config.runsInAccessoryWidget) {
       const v = await askText('Web app link', 'Tapping a charging widget opens this link. Leave it empty to remove it.', 'https://…', Keychain.contains(APP_KEY) ? Keychain.get(APP_KEY) : '');
       if (v == null) return;
       if (v) Keychain.set(APP_KEY, v); else if (Keychain.contains(APP_KEY)) Keychain.remove(APP_KEY);
+    }],
+    ['Google Maps key (optional)', async () => {
+      const t = await askText('Google Maps key', 'Paste the key from the app (Account → Maps) to draw the map from Google. Leave empty to use OpenStreetMap.', 'AIza…', '');
+      if (t == null) return;
+      if (t) Keychain.set(GKEY_KEY, t); else if (Keychain.contains(GKEY_KEY)) Keychain.remove(GKEY_KEY);
     }],
     ['Ask the car when out of date (optional)', async () => {
       const t = await askText('Ask the car', 'Paste the GitHub token from the app (Account → Car connection). The widget then starts the car bridge when its data is out of date. Leave empty to turn this off.', 'github_pat_…', '');

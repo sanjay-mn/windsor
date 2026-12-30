@@ -342,6 +342,15 @@ ol.steps li, ul.steps li { padding-left: calc(4 * var(--px)); }
 .bar.live span { background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 45%, #fff) 50%, var(--accent) 100%); background-size: 200% 100%; animation: flow 1.8s linear infinite; }
 #app.enter .bar.live span { animation: grow 1.1s cubic-bezier(.2,.8,.2,1) .15s both, flow 1.8s linear infinite; }
 #app.enter .map .pin { animation: drop .8s cubic-bezier(.3,1.45,.5,1) .25s both; }
+.map .gm { position: absolute; inset: 0; z-index: 0; }
+.map.g-on > .pin, .map.g-on > .pulse, .map.g-on > .street { display: none; }
+.map.g-on:not([data-live="1"]) .gm { pointer-events: none; }
+.map.g-on.has-cap > .fade { padding-top: calc(12 * var(--px)); background: var(--card); color: var(--ink); }
+.map.g-on.has-cap > .fade span { color: var(--sub); }
+.map.g-on > .tools, .map.g-on > .fade { z-index: 1; }
+.gpin { position: absolute; width: 0; height: 0; }
+.gpin .pin { position: absolute; left: 0; top: 0; max-width: none; width: calc(44 * var(--px)); height: calc(54 * var(--px)); transform: translate(-50%, -100%); filter: drop-shadow(0 calc(4 * var(--px)) calc(6 * var(--px)) rgba(0,0,0,.45)); }
+.gpin .gpulse { position: absolute; left: calc(-9 * var(--px)); top: calc(-9 * var(--px)); width: calc(18 * var(--px)); height: calc(18 * var(--px)); border-radius: 50%; background: var(--accent); opacity: 0; animation: ping 2.4s 1s ease-out infinite; }
 .map .pulse { position: absolute; left: 50%; top: 50%; width: calc(16 * var(--px)); height: calc(16 * var(--px)); margin: calc(-8 * var(--px)) 0 0 calc(-8 * var(--px)); border-radius: 50%; background: var(--accent); opacity: 0; pointer-events: none; animation: ping 2.6s cubic-bezier(.2,.6,.3,1) 1.1s infinite; }
 #app.enter .fig .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s cubic-bezier(.4,0,.2,1) .2s forwards; }
 

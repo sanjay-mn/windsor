@@ -54,6 +54,13 @@
     if (!p || p.lat == null) {
       return `<div class="map${opts.tall ? ' tall' : ''}">${streets(0.37)}<div class="center" style="position:absolute;inset:0;display:grid;place-items:center;color:#9aa1ad">${I('map-pin-off', 'lg')}</div>${opts.tools ? tools() : ''}<div class="fade"><b>Car position unavailable</b><span>The car hasn't sent a GPS fix yet</span></div></div>`;
     }
+    const pin = `<svg class="pin" width="44" height="54" viewBox="0 0 44 54"><path d="M22 52C22 52 40 33 40 21A18 18 0 0 0 4 21c0 12 18 31 18 31Z" fill="#74aef6" stroke="#0d1b2e" stroke-width="2"/><circle cx="22" cy="21" r="7" fill="#0d1b2e"/></svg>`;
+    // Google Maps, once a key is set: app.js puts a live Google map into this box after
+    // each render, reusing the same map so each screen counts as one map load.
+    if (W.useGoogle()) {
+      const slot = opts.slot || (opts.tall ? 'location' : 'home');
+      return `<div class="map g${opts.tall ? ' tall' : ''}${opts.caption ? ' has-cap' : ''}"${opts.go ? ` data-go="${opts.go}"` : ''} data-g="${slot}" data-lat="${p.lat}" data-lon="${p.lon}" data-live="${opts.tall ? 1 : 0}" data-from="${p.from || 'car'}">${streets(p.lat + p.lon)}<span class="pulse"></span>${pin}${opts.tools ? tools() : ''}${opts.caption || ''}</div>`;
+    }
     const z = 16, n = 2 ** z;
     const x = (p.lon + 180) / 360 * n * 256;
     const lr = p.lat * Math.PI / 180;
@@ -64,7 +71,6 @@
       imgs += `<img alt="" loading="lazy" decoding="async" style="opacity:0" src="https://tile.openstreetmap.org/${z}/${tx + dx}/${ty + dy}.png">`;
     }
     const left = -(x - (tx - 1) * 256), top = -(y - (ty - 1) * 256);
-    const pin = `<svg class="pin" width="44" height="54" viewBox="0 0 44 54"><path d="M22 52C22 52 40 33 40 21A18 18 0 0 0 4 21c0 12 18 31 18 31Z" fill="#74aef6" stroke="#0d1b2e" stroke-width="2"/><circle cx="22" cy="21" r="7" fill="#0d1b2e"/></svg>`;
     return `<div class="map${opts.tall ? ' tall' : ''}"${opts.go ? ` data-go="${opts.go}"` : ''}>${streets(p.lat + p.lon)}<div class="tiles" style="left:calc(50% + ${left}px);top:calc(50% + ${top}px)">${imgs}</div><span class="pulse"></span>${pin}${opts.tools ? tools() : ''}<span class="credit">© OpenStreetMap</span>${opts.caption || ''}</div>`;
   };
   function tools() {
@@ -496,7 +502,7 @@
 
   V.location = function () {
     const p = V.parkedPoint(), st = W.st() || {};
-    const links = p ? `<div class="btnrow"><a class="btn soft" href="https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(W.S.car.name)}" target="_blank" rel="noopener">${I('map')} Apple Maps</a><a class="btn soft" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking" target="_blank" rel="noopener">${I('navigation')} Google Maps</a></div>` : '';
+    const links = p ? `<div class="btnrow"><a class="btn soft" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">${I('map')} Google Maps</a><a class="btn soft" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking" target="_blank" rel="noopener">${I('navigation')} Walk to car</a></div>` : '';
     return `${nav('Vehicle location')}<div class="screen">
       ${V.map(p, { tall: true })}
       <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
@@ -665,6 +671,7 @@
       ['Preferences', [
         row({ icon: 'contrast', title: 'Theme and text size', go: 'appearance' }),
         row({ icon: 'globe', title: 'Units & region', go: 'units' }),
+        row({ icon: 'map', title: 'Maps', val: W.useGoogle() ? 'Google' : 'OpenStreetMap', go: 'maps' }),
         row({ icon: 'layout-grid', title: 'iPhone widgets', sub: 'Live charging and where you parked', go: 'widgets' }),
       ]],
       ['Privacy & help', [
@@ -710,6 +717,28 @@
     </div>`;
   };
 
+  V.maps = function () {
+    const k = W.S.googleKey.trim();
+    const state = W.gmFailed ? `<span class="warn">Google didn’t accept this key, so the maps use OpenStreetMap. Check the key and its website restriction.</span>`
+      : k ? 'Maps in the app use Google.' : 'Maps use OpenStreetMap until you add a key.';
+    return `${nav('Maps')}<div class="screen">
+      <div class="card form">
+        <div style="display:flex;align-items:center;gap:calc(10 * var(--px))">${I('map', 'blue')}<b>Google Maps</b>${k && !W.gmFailed ? '<span style="flex:1"></span><span class="badge">On</span>' : ''}</div>
+        <div class="field"><label for="g-key">Google Maps key</label><input id="g-key" type="password" data-set="googleKey" value="${esc(W.S.googleKey)}" placeholder="AIza…" autocomplete="off" autocapitalize="off"><div class="sub small">${state}</div></div>
+        <p class="note" style="margin:0">Google’s maps are free at a personal app’s use, but Google asks for a billing account (a card) on your Google Cloud project. The key stays only in this app.</p>
+      </div>
+      <div class="card"><b>Get a key (about 10 minutes)</b>
+        <ol class="steps" style="margin-top:calc(10 * var(--px))">
+          <li>Open <a href="https://console.cloud.google.com/google/maps-apis/start" target="_blank" rel="noopener">console.cloud.google.com</a> and create a project, for example <b>halo</b>.</li>
+          <li>Add a billing account when it asks.</li>
+          <li>Enable <b>Maps JavaScript API</b>, and <b>Maps Static API</b> for the widget.</li>
+          <li>In <b>Keys & credentials</b>, create an API key. Under <b>Application restrictions</b> choose <b>Websites</b> and add <b>${esc(location.origin)}/*</b>. Under <b>API restrictions</b> choose those two APIs.</li>
+          <li>Copy the key and paste it above.</li>
+        </ol>
+        <p class="note" style="margin:calc(10 * var(--px)) 0 0">For the widget, open Windsor Widget in Scriptable, choose <b>Google Maps key</b> and paste the same key.</p>
+      </div>
+    </div>`;
+  };
   V.units = function () {
     const seg = (key, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${W.S.units[key] === k ? 'on' : ''}" data-act="unit" data-arg="${key}:${k}">${l}</button>`).join('')}</div>`;
     return `${nav('Units & region')}<div class="screen"><div class="card form">
@@ -794,8 +823,8 @@
     const soc = Math.round(W.soc() ?? 0), c = W.chg() || {}, fin = W.finishAt(), p = (W.st() || {}).parked;
     const prev = `<div class="wprev">
       <div class="w"><div class="k">${I('zap', 'sm')} ${W.isCharging() ? 'Charging · ' + W.nf(c.powerKw || 0, 1) + ' kW' : 'Battery'}</div><div><div class="bigp">${soc}%</div><div class="wbar" style="margin-top:calc(8 * var(--px))"><span style="width:${soc}%"></span></div></div><div class="s">${W.isCharging() && fin ? `Full ~${W.clock(fin)} · ${W.dur((c.remainingMin || 0) * 60)}` : W.km(W.range()) + ' range'}</div></div>
-      <div class="w" style="padding:0">${V.map(V.parkedPoint(), {}).replace('class="map"', 'class="map" style="height:100%;border:0;border-radius:0"')}<div style="position:absolute;inset:auto 0 0 0;padding:calc(10 * var(--px)) calc(12 * var(--px));background:linear-gradient(transparent,rgba(0,0,0,.85))"><div class="k" style="color:#fff">${I('map-pin', 'sm')} Parked${p ? ' · ' + W.dur(W.now() - p.since) : ''}</div><div class="s">${esc(p && p.address ? p.address.split(',')[0] : 'Location')}</div></div></div>
-      <div class="w med"><div class="half"><div class="k">${I('zap', 'sm')} ${esc(W.S.car.name)}</div><div class="bigp">${soc}%</div><div class="s">${W.isCharging() && fin ? 'Full ~' + W.clock(fin) : W.km(W.range())}</div></div><div class="half" style="padding:0">${V.map(V.parkedPoint(), {}).replace('class="map"', 'class="map" style="height:100%;border:0;border-radius:0"')}</div></div>
+      <div class="w" style="padding:0">${V.map(V.parkedPoint(), { slot: 'w1' }).replace('class="map"', 'class="map" style="height:100%;border:0;border-radius:0"')}<div style="position:absolute;inset:auto 0 0 0;padding:calc(10 * var(--px)) calc(12 * var(--px));background:linear-gradient(transparent,rgba(0,0,0,.85))"><div class="k" style="color:#fff">${I('map-pin', 'sm')} Parked${p ? ' · ' + W.dur(W.now() - p.since) : ''}</div><div class="s">${esc(p && p.address ? p.address.split(',')[0] : 'Location')}</div></div></div>
+      <div class="w med"><div class="half"><div class="k">${I('zap', 'sm')} ${esc(W.S.car.name)}</div><div class="bigp">${soc}%</div><div class="s">${W.isCharging() && fin ? 'Full ~' + W.clock(fin) : W.km(W.range())}</div></div><div class="half" style="padding:0">${V.map(V.parkedPoint(), { slot: 'w2' }).replace('class="map"', 'class="map" style="height:100%;border:0;border-radius:0"')}</div></div>
     </div>
     <div class="lockw" style="background:#0e1116;padding:calc(16 * var(--px));border-radius:calc(24 * var(--px));color:#fff"><div class="circ">${soc}%</div><div class="rect">⚡ ${soc}% → ~${W.targetSoc() || 80}%<br>${p ? 'Parked ' + W.dur(W.now() - p.since) : ''}</div><span class="s">Lock Screen</span></div>`;
     return `${nav('iPhone widgets')}<div class="screen">
@@ -833,7 +862,7 @@
       <div class="card"><ol class="steps">
         <li>Your settings, records and costs stay on this phone, in this browser.</li>
         <li>Car data lives in your secret gist. Anyone with its link can read it, so don’t share the link.</li>
-        <li>Map tiles come from OpenStreetMap, which sees the area you view.</li>
+        <li>Maps come from Google once you add a key, or otherwise from OpenStreetMap. Either sees the area shown on the map.</li>
       </ol></div>
       <button class="btn soft full" data-act="backup">${I('copy')} Copy a backup of my data</button>
       <button class="btn ghost full" data-act="restore">${I('upload')} Restore from a backup</button>

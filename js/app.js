@@ -7,7 +7,7 @@
     climate: 'home', trip: 'home', ownership: 'home', lease: 'home', business: 'home', maintenance: 'home', appointments: 'home', dealer: 'home', location: 'home',
     readings: 'vehicle', 'charge-info': 'vehicle', interior: 'vehicle', tyres: 'vehicle', equipment: 'vehicle', 'all-data': 'vehicle',
     charges: 'charging', tools: 'charging', refunds: 'charging', insights: 'charging',
-    appearance: 'account', units: 'account', checks: 'account', connection: 'account', commands: 'account', widgets: 'account', roadside: 'account', privacy: 'account', about: 'account',
+    appearance: 'account', units: 'account', maps: 'account', checks: 'account', connection: 'account', commands: 'account', widgets: 'account', roadside: 'account', privacy: 'account', about: 'account',
   };
   const TITLES = { home: 'Home', vehicle: 'Vehicle', charging: 'Charging', activity: 'Activity', account: 'Account' };
   const TAB_ICONS = { home: 'house', vehicle: 'car', charging: 'zap', activity: 'clock', account: 'circle-user' };
@@ -138,8 +138,97 @@
     }
   }
 
+  /* ------------------------------------------------------------ Google Maps */
+  // Loaded once, only when a key is set. Each map box (home, location, widget previews)
+  // keeps one Google map for the whole visit, moved into the new box after a render, so
+  // re-renders don't count as new map loads.
+  const DARK_MAP = [
+    { elementType: 'geometry', stylers: [{ color: '#1f242b' }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: '#8b95a3' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#15181d' }] },
+    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2e3641' }] },
+    { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3b4553' }] },
+    { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f1a26' }] },
+    { featureType: 'landscape.natural', elementType: 'geometry', stylers: [{ color: '#1d2a26' }] },
+  ];
+  const LIGHT_MAP = [
+    { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  ];
+  const gmaps = {};
+  let gmLoading = null, PinOverlay = null;
+  function loadGoogle() {
+    if (gmLoading) return gmLoading;
+    gmLoading = new Promise((resolve, reject) => {
+      window.__haloMapsReady = resolve;
+      window.gm_authFailure = () => googleFailed(); // Google calls this when it turns the key down
+      const sc = document.createElement('script');
+      sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(W.S.googleKey.trim())}&v=weekly&loading=async&callback=__haloMapsReady`;
+      sc.async = true;
+      sc.onerror = () => { gmLoading = null; sc.remove(); reject(new Error('offline')); };
+      document.head.appendChild(sc);
+    });
+    return gmLoading;
+  }
+  function googleFailed() {
+    if (W.gmFailed) return;
+    W.gmFailed = true;
+    for (const k of Object.keys(gmaps)) { gmaps[k].el.remove(); delete gmaps[k]; }
+    quietRender();
+    toast('Google didn’t accept the Maps key, so the maps use OpenStreetMap. Check it in Account → Maps.');
+  }
+  async function mountMaps() {
+    const boxes = [...app.querySelectorAll('.map[data-g]')];
+    if (!boxes.length || !W.useGoogle()) return;
+    try { await loadGoogle(); } catch (e) { return; } // offline: the drawn streets stay
+    const { Map, OverlayView } = await google.maps.importLibrary('maps');
+    if (!PinOverlay) {
+      PinOverlay = class extends OverlayView {
+        constructor(pos) { super(); this.pos = pos; this.div = document.createElement('div'); this.div.className = 'gpin'; }
+        onAdd() { this.getPanes().overlayLayer.appendChild(this.div); }
+        draw() {
+          const pt = this.getProjection() && this.getProjection().fromLatLngToDivPixel(this.pos);
+          if (pt) { this.div.style.left = pt.x + 'px'; this.div.style.top = pt.y + 'px'; }
+        }
+        onRemove() { this.div.remove(); }
+        set(pos, html) { this.pos = pos; if (this.div.innerHTML !== html) this.div.innerHTML = html; this.draw(); }
+      };
+    }
+    const dark = root.dataset.appTheme !== 'light';
+    for (const box of boxes) {
+      if (!box.isConnected || W.gmFailed) continue;
+      const slot = box.dataset.g, live = box.dataset.live === '1';
+      const pos = { lat: +box.dataset.lat, lng: +box.dataset.lon };
+      let m = gmaps[slot];
+      if (!m) {
+        const el = document.createElement('div');
+        el.className = 'gm';
+        const map = new Map(el, {
+          center: pos, zoom: 16, disableDefaultUI: true, zoomControl: live, gestureHandling: live ? 'greedy' : 'none',
+          keyboardShortcuts: false, clickableIcons: false, styles: dark ? DARK_MAP : LIGHT_MAP, backgroundColor: dark ? '#1f242b' : '#e8eaed',
+        });
+        const pin = new PinOverlay(pos);
+        pin.setMap(map);
+        m = gmaps[slot] = { el, map, pin, dark, at: '' };
+      }
+      box.prepend(m.el);
+      box.classList.add('g-on');
+      // Leave Google's logo and terms in view: the caption sits below the map, not over it.
+      const cap = box.querySelector(':scope > .fade');
+      m.el.style.bottom = cap ? cap.offsetHeight + 'px' : '0';
+      if (m.dark !== dark) { m.map.setOptions({ styles: dark ? DARK_MAP : LIGHT_MAP, backgroundColor: dark ? '#1f242b' : '#e8eaed' }); m.dark = dark; }
+      const at = pos.lat + ',' + pos.lng;
+      if (m.at !== at) { m.map.setCenter(pos); m.at = at; }
+      m.pin.set(pos, `<span class="gpulse"></span>${box.querySelector('.pin').outerHTML}`);
+    }
+  }
+
   function after(mode) {
     countUp(mode);
+    mountMaps();
     for (const img of app.querySelectorAll('.tiles img')) {
       img.addEventListener('load', () => { img.style.opacity = 1; }, { once: true });
       img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
@@ -550,6 +639,12 @@
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.set && t.type === 'checkbox') { setPath(t.dataset.set, t.checked); if (t.dataset.set === 'commands.on') render(); }
+    if (t.dataset.set === 'googleKey') {
+      // A new key needs a fresh load of Google's script.
+      if (gmLoading) return location.reload();
+      W.gmFailed = false; render();
+      if (W.S.googleKey.trim()) toast('Loading Google Maps…');
+    }
     if (t.dataset.set === 'commands.token' || t.dataset.set === 'commands.repo') { if (cur === 'connection' || cur === 'commands') render(); refreshNow(true); }
     if (t.dataset.actChange === 'tyre') { UI.tyre = t.value; render(); }
     if (t.id === 'import-file' && t.files[0]) importCsv(t.files[0]);

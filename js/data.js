@@ -26,7 +26,7 @@
     maintenance: [], appointments: [], dealer: { name: '', phone: '', address: '', notes: '' },
     lease: null, business: { rate: 8, trips: [] },
     checks: { tyreDrop: true, tyreTarget: 2.48, lowSoc: 20, aux: true, unlocked: true },
-    commands: { repo: '', token: '', on: false }, autoAsk: true,
+    commands: { repo: '', token: '', on: false }, autoAsk: true, googleKey: '',
     climateAuto: { on: false, time: '08:10', days: [1, 2, 3, 4, 5] },
     rsa: '', homeLat: null, homeLon: null,
   };
@@ -274,6 +274,7 @@
     const owner = location.hostname.match(/^([\w-]+)\.github\.io$/i), name = location.pathname.split('/')[1];
     return owner && name ? `${owner[1]}/${name}` : '';
   };
+  W.useGoogle = () => !!String(W.S.googleKey || '').trim() && !W.gmFailed;
   W.gistIdFrom = s => {
     s = String(s || '').trim();
     const m = s.match(/([0-9a-f]{20,40})(?:[/#?].*)?$/i);
