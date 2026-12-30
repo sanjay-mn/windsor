@@ -1,6 +1,6 @@
 {
-  "name": "Hum for Windsor EV",
-  "short_name": "Hum",
+  "name": "Halo for Windsor EV",
+  "short_name": "Halo",
   "description": "Battery, charging, location, tyres and running costs for your MG Windsor EV.",
   "start_url": "./#home",
   "scope": "./",

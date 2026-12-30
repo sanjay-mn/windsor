@@ -1,4 +1,4 @@
-# Hum for Windsor EV
+# Halo for Windsor EV
 
 A personal companion app for an **MG Windsor EV Essence (38 kWh)**, with iPhone Home Screen and Lock Screen widgets for **live charging** and **where the car is parked**.
 

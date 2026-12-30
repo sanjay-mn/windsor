@@ -682,7 +682,7 @@
         <button data-go="tools">${I('plug-zap')}Home charger</button>
       </div>
       ${sections.map(([h, rows]) => `<div class="acct-sec"><div class="h3">${h}</div>${list(rows)}</div>`).join('')}
-      <p class="center faint small">Hum for ${W.CAR.model} · not made by MG</p>
+      <p class="center faint small">Halo for ${W.CAR.model} · not made by MG</p>
     </div>`;
   };
 
@@ -842,7 +842,7 @@
   };
   V.about = function () {
     return `${nav('About')}<div class="screen">
-      <div class="empty"><img src="icons/icon-192.png" alt="" width="88" height="88" style="width:calc(88 * var(--px));height:auto;border-radius:22%;box-shadow:var(--shadow);margin:0 auto calc(6 * var(--px))"><b>Hum</b><span>A personal companion app for ${esc(W.S.car.name)}, an ${W.CAR.model} ${W.CAR.variant}.</span></div>
+      <div class="empty"><img src="icons/icon-192.png" alt="" width="88" height="88" style="width:calc(88 * var(--px));height:auto;border-radius:22%;box-shadow:var(--shadow);margin:0 auto calc(6 * var(--px))"><b>Halo</b><span>A personal companion app for ${esc(W.S.car.name)}, an ${W.CAR.model} ${W.CAR.variant}.</span></div>
       <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('Version', '1.1')}
         ${kv('Car service', 'MG iSMART India, via your bridge')}
@@ -850,7 +850,7 @@
         ${kv('Maps', '© OpenStreetMap contributors')}
         ${kv('MG client', 'mg-ismart-india-client (MIT)')}
       </div>
-      <p class="note">Hum is not made by, endorsed by or connected with MG Motor or JSW MG Motor India. It uses MG’s unofficial interface, which can change without notice.</p>
+      <p class="note">Halo is not made by, endorsed by or connected with MG Motor or JSW MG Motor India. It uses MG’s unofficial interface, which can change without notice.</p>
     </div>`;
   };
 })();
