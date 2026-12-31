@@ -104,7 +104,7 @@
     const lockState = car.locked == null ? 'Not reported' : car.locked ? 'Locked' : 'Unlocked';
     const alerts = (W.hist().events || []).filter(e => e.type !== 'charge' && W.now() - e.t < 86400).length + (W.S.checks.tyreDrop && ta.worst ? 1 : 0);
     return `<div class="screen flush">
-      <div class="brand"><img class="mark" src="icons/icon-192.png" alt=""><b>Halo</b><span style="flex:1"></span>
+      <div class="brand"><img class="mark" src="icons/icon-192.png?v=20261231-1" alt=""><b>Halo</b><span style="flex:1"></span>
         <button class="roundb" data-go="activity" aria-label="Activity${alerts ? `, ${alerts} new` : ''}">${I('bell')}${alerts ? `<i class="dotn">${alerts}</i>` : ''}</button>
         <button class="roundb" data-go="account" aria-label="Account">${I('circle-user')}</button></div>
       <section class="hero">
@@ -891,7 +891,7 @@
   };
   V.about = function () {
     return `${nav('About')}<div class="screen">
-      <div class="empty"><img src="icons/icon-192.png" alt="" width="88" height="88" style="width:calc(88 * var(--px));height:auto;border-radius:22%;box-shadow:var(--shadow);margin:0 auto calc(6 * var(--px))"><b>Halo</b><span>A personal companion app for ${esc(W.S.car.name)}, an ${W.CAR.model} ${W.CAR.variant}.</span></div>
+      <div class="empty"><img src="icons/icon-192.png?v=20261231-1" alt="" width="88" height="88" style="width:calc(88 * var(--px));height:auto;border-radius:22%;box-shadow:var(--shadow);margin:0 auto calc(6 * var(--px))"><b>Halo</b><span>A personal companion app for ${esc(W.S.car.name)}, an ${W.CAR.model} ${W.CAR.variant}.</span></div>
       <div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">
         ${kv('Version', '1.1')}
         ${kv('Car service', 'MG iSMART India, via your bridge')}
