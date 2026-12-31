@@ -790,6 +790,7 @@
         <div class="field"><label for="gist">Status gist ID</label><input id="gist" data-set="gistId" value="${esc(W.S.gistId)}" placeholder="e.g. 4f1c…9ab2 or the gist’s link" autocomplete="off" autocapitalize="off"></div>
         ${W.S.readToken || W.readTokenRefused || W.rateLimited ? `<div class="field"><label for="rtok">Read token (rarely needed)</label><input id="rtok" type="password" data-set="readToken" value="${esc(W.S.readToken)}" placeholder="Leave empty" autocomplete="off" autocapitalize="off">${W.readTokenRefused ? '<div class="sub small warn">GitHub didn’t accept this token for reading, so the app reads without it. Clear this field: the GitHub token for asking the car goes in the next card.</div>' : '<div class="sub small">Only needed if GitHub says it is limiting requests. Leave it empty otherwise.</div>'}</div>` : ''}
         <button class="btn primary full" data-act="test-conn">${I('refresh-cw')} Connect and refresh</button>
+        <p class="note" style="margin:0">Keep your gist link and GitHub token in your iPhone’s Passwords app or Notes. Removing Halo from the Home Screen deletes everything it saved, so you’ll need them to set it up again.</p>
       </div>
       ${live ? V.askCard() : ''}
       ${live ? `<div class="card" style="padding:calc(8 * var(--px)) calc(20 * var(--px))">

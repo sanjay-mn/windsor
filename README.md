@@ -89,7 +89,7 @@ From now on it runs by itself. If the run fails, open it and read the **Poll the
 2. Tap **Share → Add to Home Screen**.
 3. Open it from the Home Screen, then go to **Account → Car connection**, choose **My car**, paste your gist ID and tap **Connect and refresh**.
 
-The gist ID and any tokens you enter are kept only in this app on your phone.
+The gist ID and any tokens you enter are kept only in this app on your phone. Removing the app from the Home Screen deletes them, along with your photos and settings, so keep the gist link and your tokens in the iPhone Passwords app or Notes.
 
 ### 6a. Fresh data on demand (recommended)
 
